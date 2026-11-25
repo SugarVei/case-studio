@@ -131,7 +131,7 @@
   .cl-screen{width:96%;height:98%;border-radius:inherit;position:relative;border:3px solid #0c0d0e;background:linear-gradient(133deg,#22282a 0%,#161a1c 41%,#1c2224 41.6%,#0b0e10 75%);overflow:hidden}
   .cl-screen::before{content:'';position:absolute;top:3.1%;left:36%;width:28%;height:3.4%;border-radius:50px;background:radial-gradient(circle at 84% 52%,#202c39 0 6%,#050607 9%);box-shadow:0 0 0 1px #202326}
   .cl-screen::after{content:'';position:absolute;bottom:2%;left:34%;height:2px;width:32%;border-radius:5px;background:#555956}
-  .cl-edge{left:0;top:0;transform-origin:0 0}.cl-edge-key{position:absolute;left:17%;top:25%;width:66%;height:12%;border-radius:3px;background:linear-gradient(90deg,#7a7b73,#dad9cc,#827f72);box-shadow:0 1px 1px #45463f}
+  .cl-edge{left:0;top:0;transform-origin:0 0}.cl-edge-key{position:absolute;left:17%;width:66%;border-radius:3px;background:linear-gradient(90deg,#7a7b73,#dad9cc,#827f72);box-shadow:0 1px 1px #45463f}
   .cl-angle{display:flex;align-items:center;gap:10px;margin:12px 0;color:#625c52;font-size:12px}.cl-angle input{flex:1;min-width:60px;accent-color:#d65c36}.cl-angle output{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
   @media(max-width:520px){.cl-main{padding:14px}.cl-modal header.cl-head{padding:13px 15px}.cl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cl-thumb{height:110px}.cl-thumb img{height:98px}.cl-cardtools{padding:5px 3px 0;gap:0}.cl-cardtools .cl-btn{font-size:11px;padding:4px 6px;min-height:35px}.cl-card .cl-info{font-size:10px}.cl-form input{font-size:16px}.cl-modal .cl-btn{touch-action:manipulation}}
   `;
@@ -303,10 +303,10 @@
       const {main,status,dialog}=modal('兼容预览');
       main.append(el('p','cl-muted','当前设备未能启用 WebGL，已切换为基础旋转视图。'));
       const stage=el('div','cl-stage'),model=el('div','cl-model'),img=el('img','cl-back');img.alt='包含机身、壳边和镜头开孔的成品背面效果';img.draggable=false;
-      const state=engine.getState(),big=/Plus|Max/.test(state.variant),inset=big?1:state.variant==='Pro'?4:6;
+      const state=engine.getState();
+      const {w:logicalWidth,h:logicalHeight,x:inset,r:cornerRadius,sideButtons}=engine.getModelMetrics(state);
       const rim=/^#[\da-f]{6}$/i.test(state.rim||'')?state.rim.slice(1).match(/../g).map(n=>parseInt(n,16)):null;
-      const logicalWidth=300-2*inset;
-      model.style.aspectRatio=logicalWidth+'/610';
+      model.style.aspectRatio=logicalWidth+'/'+logicalHeight;
       const front=el('div','cl-front');front.setAttribute('aria-hidden','true');front.append(el('div','cl-screen'));
       const loading=el('span','cl-muted','正在生成效果图…');stage.append(loading);main.append(stage);
       const control=el('label','cl-angle');control.append(el('span','','旋转角度'));
@@ -338,7 +338,7 @@
       function buildSides() {
         const w=model.clientWidth,h=model.clientHeight;
         if(!w || !h)return;
-        const r=(big?47:44)*h/610,d=h*.039,edges=[],verts=[];
+        const scale=h/logicalHeight,r=cornerRadius*scale,d=h*.039,edges=[],verts=[];
         // Follow the same rounded silhouette as the rendered back. Each edge is a real
         // quadrilateral spanning the case depth, including at a strict 90-degree view.
         [[w-r,r,-90],[w-r,h-r,0],[r,h-r,90],[r,r,180]].forEach(([cx,cy,a])=>{
@@ -357,7 +357,19 @@
             edge.style.background='linear-gradient(90deg,'+[tint(.68),tint(1.2)+' 23%',tint(.98)+' 54%',tint(1.12)+' 81%',tint(.65)].join(',')+')';
           }
           edge.style.transform='matrix3d(0,0,-1,0,'+[ux,uy,0,0,uy,-ux,0,0,x,y,d/2,1].join(',')+')';
-          if(len>h*.5)edge.append(el('i','cl-edge-key'));
+          if(len>h*.5){
+            const normalX=x>w/2?1:-1;
+            for(const button of sideButtons){
+              if(button.normalX!==normalX)continue;
+              const key=el('i','cl-edge-key');
+              const centerY=h/2-button.y*scale,buttonHeight=button.length*scale;
+              // The right edge runs downward around the outline and the left edge runs upward.
+              key.style.top=((centerY-y)*uy-buttonHeight/2)+'px';
+              key.style.height=buttonHeight+'px';
+              key.title=button.name;
+              edge.append(key);
+            }
+          }
           edges.push(edge);
         });
         img.style.cssText='width:'+320/logicalWidth*100+'%;height:'+632/610*100+'%;top:'+(-8/610*100)+'%;left:'+(-(10+inset)/logicalWidth*100)+'%;transform:translateZ('+(d/2+.1)+'px)';

@@ -2,6 +2,14 @@
 (() => {
   'use strict';
   const WIDTH = 300, HEIGHT = 610;
+  // +Z points out of the case back. Looking at the upright screen, left is +X.
+  const SCREEN_LEFT_X = 1, SCREEN_RIGHT_X = -1;
+  const sideButtons = [
+    {name:'操作按钮', normalX:SCREEN_LEFT_X, y:156, length:19},
+    {name:'音量加', normalX:SCREEN_LEFT_X, y:93, length:47},
+    {name:'音量减', normalX:SCREEN_LEFT_X, y:35, length:47},
+    {name:'侧边按钮', normalX:SCREEN_RIGHT_X, y:60, length:66}
+  ];
   const FRAME = { x: -10, y: -8, w: 320, h: 632 };
   const defaults = { series: '17', variant: 'Pro', base: 'transparent', body: '#e6e1d6', finish: 'gloss', layers: [] };
   function copy(value) {
@@ -412,7 +420,7 @@
     }
     getModelMetrics(state=this.state) {
       const {x,cam,pro,big,next}=geometry(state);
-      return {w:WIDTH-2*x,h:HEIGHT,x,r:big?47:44,cam:{...cam},pro,big,next,cameraSrc:cameraSource(state)};
+      return {w:WIDTH-2*x,h:HEIGHT,x,r:big?47:44,cam:{...cam},pro,big,next,cameraSrc:cameraSource(state),sideButtons};
     }
     async exportSurface(state=this.getState()) {
       const visible=state.layers.filter(l=>!l.hidden && !['ring','heart-ring','heart-plate','plate','ribs'].includes(l.solid?.kind));

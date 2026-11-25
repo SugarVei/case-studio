@@ -166,10 +166,10 @@
       if(g.cameraSrc)parts.cameraFace=flat(group,'镜头保护盖图案',shield,mat('#fff',.10,.46,{transparent:true}),23.86,c.w,c.h,ix,iy);
     }
     // Side control caps retain their actual dimensions and are visibly raised above the bumper.
-    for(const [side,y,len,name] of [[-1,156,19,'操作按钮'],[-1,93,47,'音量加'],[-1,35,47,'音量减'],[1,60,66,'侧边按钮']]){
-      const key=slab(group,name,contour(len,10.5,4.8),mat(hex(state.rim,'#888c8d'),.50,.34),0,2.3,.65,side*(g.w/2+.4),y);
+    for(const {normalX,y,length,name} of g.sideButtons){
+      const key=slab(group,name,contour(length,10.5,4.8),mat(hex(state.rim,'#888c8d'),.50,.34),0,2.3,.65,normalX*(g.w/2+.4),y);
       // local X points up the side, local Z points away from the case.
-      key.quaternion.setFromRotationMatrix(sideMatrix(side));
+      key.quaternion.setFromRotationMatrix(sideMatrix(normalX));
     }
     return ink;
   }

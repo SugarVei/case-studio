@@ -2,7 +2,7 @@
 
 在手机或电脑上设计一只 iPhone 手机壳。可以选透明或彩色壳底，把照片填进爱心、星形和拍立得相框，也可以叠加贴纸、文字和手绘笔迹。在 3D 预览中旋转壳体、切换装机或空壳，查看镜头开孔、指环和支架。
 
-[打开在线设计器](https://works.sugarv.mom/case-studio/) · [下载离线网页版和 GLB 模型](https://github.com/SugarVei/case-studio/releases/tag/v1.0.0)
+[打开在线设计器](https://works.sugarv.mom/case-studio/) · [下载离线网页版和 GLB 模型](https://github.com/SugarVei/case-studio/releases/latest)
 
 ## 款式与导出
 
