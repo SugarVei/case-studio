@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f5ef"><title>壳作 · 手机壳设计台</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23ea5b32'/%3E%3Crect x='13' y='6' width='17' height='28' rx='5' fill='none' stroke='white' stroke-width='2.5' transform='rotate(13 20 20)'/%3E%3C/svg%3E"><style>/*__CSS__*/</style></head>
+<body>
+<header class="topbar"><div class="topinner">
+ <div class="brand"><span class="mark"><svg viewBox="0 0 36 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.1"><rect x="7" y="7" width="14" height="23" rx="3.9" transform="rotate(-15 14 17)"/><rect x="14" y="5" width="14" height="24" rx="3.9" transform="rotate(12 21 17)" fill="#eb6339"/><circle cx="19" cy="10" r="1.35"/></g></svg></span><strong>壳作</strong><span class="brandline"></span><b>CASE STUDIO</b></div>
+ <div class="head-actions"><button id="drafts" class="btn light"><i data-icon="folder"></i><span>草稿箱</span></button><button id="save" class="btn orange"><i data-icon="save"></i><span>保存草稿</span></button></div>
+</div></header>
+<main class="main"><div class="pagehead"><div><h1>手机壳设计台<span class="title-dot">.</span></h1><p>从一张照片、一笔涂鸦开始，做一只属于你的手机壳。</p></div><div class="head-links"><a href="#inspirations" class="guide template-jump"><i data-icon="panels"></i>选模板</a><button id="guide" class="guide"><i data-icon="help"></i>操作指南</button></div></div>
+<div class="workspace">
+ <section class="canvas-card"><div class="cardhead"><div class="section-title"><i class="section-icon" data-icon="scan"></i><h2>设计画布</h2></div><div class="stage-actions"><button id="preview" class="thinbtn"><i data-icon="cube"></i>3D 预览</button><button id="export" class="thinbtn"><i data-icon="download"></i><span>导出</span></button></div></div>
+  <div class="stage" id="stage"><div class="stage-tag"><b></b><span id="modeltag">iPhone 17 Pro</span></div>
+   <div class="rail" aria-label="画布快捷工具"><button data-rail="select" title="选择与移动 (V)" aria-label="选择与移动"><i data-icon="cursor"></i></button><button data-rail="pen" title="画笔 (B)" aria-label="使用画笔"><i data-icon="pen"></i></button><button data-rail="eraser" title="橡皮擦 (E)" aria-label="使用橡皮擦"><i data-icon="eraser"></i></button><button data-rail="ruler" title="画直线 (L)" aria-label="标尺画直线"><i data-icon="ruler"></i></button><em></em><button id="undo" title="撤销" aria-label="撤销"><i data-icon="undo"></i></button><button id="redo" title="重做" aria-label="重做"><i data-icon="redo"></i></button></div>
+   <div class="phone-wrap" id="phoneWrap"><canvas id="phone" aria-label="手机壳画布，可拖动素材或绘制笔迹"></canvas></div>
+   <div class="zoom"><button id="zoomOut" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button><button id="zoomValue" title="还原视图">100%</button><button id="zoomIn" title="放大" aria-label="放大"><i data-icon="plus"></i></button></div>
+  </div>
+  <div class="stagefoot"><label class="namewrap" title="点击修改作品名"><i data-icon="file"></i><input id="title" value="海岸明信片" maxlength="64" aria-label="作品名称"><i data-icon="edit"></i></label><span class="localstate"><i data-icon="cloud"></i><span id="saveState">本地自动保存</span></span></div>
+ </section>
+ <aside class="inspector"><div class="cardhead"><div class="section-title"><i class="section-icon" data-icon="sliders"></i><h2>设计工具</h2></div></div><div class="tooltabs" id="tabs" role="tablist" aria-label="设计工具"></div><div id="options" role="tabpanel"></div></aside>
+</div>
+<section class="inspirations" id="inspirations"><div class="inspohead"><div class="section-title"><i class="section-icon" data-icon="panels"></i><h2>灵感模板</h2></div><button id="blank" class="new-design"><i data-icon="plus"></i>新建空白设计</button></div><div class="collection-tabs" id="collections" aria-label="模板系列"></div><div class="templates" id="templates"></div></section>
+</main><input type="file" id="upload" accept="image/*,.svg" hidden><div id="toast" role="status" aria-live="polite"></div>
+<script>/*__ART__*/</script><script>/*__POSTS__*/</script><script>/*__ENGINE__*/</script><script>/*__VENDOR3D__*/</script><script>/*__ACCESSORIES__*/</script><script>/*__MODEL3D__*/</script><script>/*__LIBRARY__*/</script><script>/*__UI__*/</script>
+</body></html>
