@@ -1,23 +1,95 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f5ef"><title>壳作 · 手机壳设计台</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23ea5b32'/%3E%3Crect x='13' y='6' width='17' height='28' rx='5' fill='none' stroke='white' stroke-width='2.5' transform='rotate(13 20 20)'/%3E%3C/svg%3E"><style>/*__CSS__*/</style></head>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#FAF9F5">
+  <title>壳作 · Case Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23ad5038'/%3E%3Crect x='13' y='6' width='17' height='28' rx='5' fill='none' stroke='white' stroke-width='2.5' transform='rotate(13 20 20)'/%3E%3C/svg%3E">
+  <style>/*__CSS__*/</style>
+</head>
 <body>
-<header class="topbar"><div class="topinner">
- <div class="brand"><span class="mark"><svg viewBox="0 0 36 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.1"><rect x="7" y="7" width="14" height="23" rx="3.9" transform="rotate(-15 14 17)"/><rect x="14" y="5" width="14" height="24" rx="3.9" transform="rotate(12 21 17)" fill="#eb6339"/><circle cx="19" cy="10" r="1.35"/></g></svg></span><strong>壳作</strong><span class="brandline"></span><b>CASE STUDIO</b></div>
- <div class="head-actions"><button id="drafts" class="btn light"><i data-icon="folder"></i><span>草稿箱</span></button><button id="save" class="btn orange"><i data-icon="save"></i><span>保存草稿</span></button></div>
-</div></header>
-<main class="main"><div class="pagehead"><div><h1>手机壳设计台<span class="title-dot">.</span></h1><p>从一张照片、一笔涂鸦开始，做一只属于你的手机壳。</p></div><div class="head-links"><a href="#inspirations" class="guide template-jump"><i data-icon="panels"></i>选模板</a><button id="guide" class="guide"><i data-icon="help"></i>操作指南</button></div></div>
-<div class="workspace">
- <section class="canvas-card"><div class="cardhead"><div class="section-title"><i class="section-icon" data-icon="scan"></i><h2>设计画布</h2></div><div class="stage-actions"><button id="preview" class="thinbtn"><i data-icon="cube"></i>3D 预览</button><button id="export" class="thinbtn"><i data-icon="download"></i><span>导出</span></button></div></div>
-  <div class="stage" id="stage"><div class="stage-tag"><b></b><span id="modeltag">iPhone 17 Pro</span></div>
-   <div class="rail" aria-label="画布快捷工具"><button data-rail="select" title="选择与移动 (V)" aria-label="选择与移动"><i data-icon="cursor"></i></button><button data-rail="pen" title="画笔 (B)" aria-label="使用画笔"><i data-icon="pen"></i></button><button data-rail="eraser" title="橡皮擦 (E)" aria-label="使用橡皮擦"><i data-icon="eraser"></i></button><button data-rail="ruler" title="画直线 (L)" aria-label="标尺画直线"><i data-icon="ruler"></i></button><em></em><button id="undo" title="撤销" aria-label="撤销"><i data-icon="undo"></i></button><button id="redo" title="重做" aria-label="重做"><i data-icon="redo"></i></button></div>
-   <div class="phone-wrap" id="phoneWrap"><canvas id="phone" aria-label="手机壳画布，可拖动素材或绘制笔迹"></canvas></div>
-   <div class="zoom"><button id="zoomOut" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button><button id="zoomValue" title="还原视图">100%</button><button id="zoomIn" title="放大" aria-label="放大"><i data-icon="plus"></i></button></div>
-  </div>
-  <div class="stagefoot"><label class="namewrap" title="点击修改作品名"><i data-icon="file"></i><input id="title" value="海岸明信片" maxlength="64" aria-label="作品名称"><i data-icon="edit"></i></label><span class="localstate"><i data-icon="cloud"></i><span id="saveState">本地自动保存</span></span></div>
- </section>
- <aside class="inspector"><div class="cardhead"><div class="section-title"><i class="section-icon" data-icon="sliders"></i><h2>设计工具</h2></div></div><div class="tooltabs" id="tabs" role="tablist" aria-label="设计工具"></div><div id="options" role="tabpanel"></div></aside>
-</div>
-<section class="inspirations" id="inspirations"><div class="inspohead"><div class="section-title"><i class="section-icon" data-icon="panels"></i><h2>灵感模板</h2></div><button id="blank" class="new-design"><i data-icon="plus"></i>新建空白设计</button></div><div class="collection-tabs" id="collections" aria-label="模板系列"></div><div class="templates" id="templates"></div></section>
-</main><input type="file" id="upload" accept="image/*,.svg" hidden><div id="toast" role="status" aria-live="polite"></div>
-<script>/*__ART__*/</script><script>/*__POSTS__*/</script><script>/*__ENGINE__*/</script><script>/*__VENDOR3D__*/</script><script>/*__ACCESSORIES__*/</script><script>/*__MODEL3D__*/</script><script>/*__LIBRARY__*/</script><script>/*__UI__*/</script>
-</body></html>
+  <header class="topbar">
+    <h1 class="brand" aria-label="壳作 · Case Studio">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.65">
+        <rect x="6" y="8" width="14" height="21" rx="4" transform="rotate(-14 13 18)"/>
+        <g transform="rotate(12 22 18)"><rect x="14" y="5" width="15" height="25" rx="4" fill="#AD5038"/><rect x="17" y="8" width="4" height="5" rx="1.5"/></g>
+      </svg></span>
+      <span class="brand-type" aria-hidden="true"><strong>壳作</strong><small>CASE STUDIO</small></span>
+    </h1>
+    <div class="document-info">
+      <label class="namewrap" title="修改作品名称">
+        <input id="title" value="未命名设计" maxlength="64" aria-label="作品名称" autocomplete="off" spellcheck="false">
+        <i data-icon="edit" aria-hidden="true"></i>
+      </label>
+      <span id="saveState" data-state="idle" role="status">正在读取本地设计</span>
+    </div>
+    <nav class="head-actions" aria-label="作品操作">
+      <details id="fileMenu" open>
+        <summary class="bar-action icon-only" aria-label="更多作品操作" title="更多作品操作"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></summary>
+        <div class="menu-actions">
+          <button id="blank" class="bar-action" title="新建空白设计"><i data-icon="plus"></i>新建</button>
+          <button id="drafts" class="bar-action" title="草稿箱"><i data-icon="folder"></i>草稿箱</button>
+          <button id="save" class="bar-action" title="保存草稿"><i data-icon="save"></i>保存草稿</button>
+          <button id="guide" class="bar-action" aria-label="操作指南" title="操作指南"><i data-icon="help"></i><span>操作指南</span></button>
+        </div>
+      </details>
+      <span class="header-divider" aria-hidden="true"></span>
+      <button id="preview" class="bar-action outlined" aria-label="3D 预览" title="3D 预览"><i data-icon="cube"></i><span>3D 预览</span></button>
+      <button id="export" class="bar-action primary" aria-label="导出作品" title="导出作品"><i data-icon="download"></i><span>导出</span></button>
+    </nav>
+  </header>
+  <main class="workspace">
+    <nav class="tool-nav" aria-label="编辑工具">
+      <div class="tool-scroller">
+        <div id="tabs" role="group" aria-label="素材与工具"></div>
+        <div class="nav-divider" aria-hidden="true"></div>
+        <button id="templateTool" class="tooltab" aria-haspopup="dialog" aria-controls="inspirations"><i data-icon="panels"></i><span>模板</span></button>
+        <button id="layersTool" class="tooltab" aria-controls="options" aria-pressed="false"><i data-icon="layers"></i><span>图层</span></button>
+      </div>
+    </nav>
+    <section id="stage" class="stage" aria-label="设计画布">
+      <div class="stage-top">
+        <div class="stage-tag"><i data-icon="phone"></i><span id="modeltag">iPhone 17 Pro</span></div>
+        <button id="inspectorToggle" class="panel-toggle" aria-controls="inspector" aria-expanded="false"><i data-icon="sliders"></i>属性</button>
+      </div>
+      <div class="artboard">
+        <div class="registration" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+        <div id="phoneWrap" class="phone-wrap"><canvas id="phone" aria-label="手机壳画布，可拖动素材或绘制笔迹"></canvas></div>
+      </div>
+      <div class="canvas-controls">
+        <div class="rail" role="group" aria-label="画布快捷工具">
+          <button data-rail="select" title="选择与移动 (V)" aria-label="选择与移动"><i data-icon="cursor"></i></button>
+          <button data-rail="pen" title="画笔 (B)" aria-label="使用画笔"><i data-icon="pen"></i></button>
+          <button data-rail="eraser" title="橡皮擦 (E)" aria-label="使用橡皮擦"><i data-icon="eraser"></i></button>
+          <button data-rail="ruler" title="画直线 (L)" aria-label="标尺画直线"><i data-icon="ruler"></i></button>
+          <span class="rail-divider" aria-hidden="true"></span>
+          <button id="undo" title="撤销" aria-label="撤销"><i data-icon="undo"></i></button>
+          <button id="redo" title="重做" aria-label="重做"><i data-icon="redo"></i></button>
+        </div>
+        <div class="zoom" role="group" aria-label="画布缩放">
+          <button id="zoomOut" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+          <button id="zoomValue" title="还原视图" aria-label="还原视图">100%</button>
+          <button id="zoomIn" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
+        </div>
+      </div>
+    </section>
+    <aside id="inspector" class="inspector" aria-labelledby="panelHeading">
+      <header class="inspector-header"><i data-icon="sliders"></i><h2 id="panelHeading">机型与壳体</h2>
+        <button id="closeInspector" class="icon-button" aria-label="收起属性面板" title="收起属性面板"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      </header>
+      <div id="options"></div>
+    </aside>
+  </main>
+  <dialog id="inspirations" class="gallery-dialog" aria-labelledby="gallery-title">
+    <header class="gallery-head"><h2 id="gallery-title">模板库</h2>
+      <button id="closeTemplates" class="icon-button" aria-label="关闭模板库" title="关闭模板库" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div id="collections" class="collection-tabs" role="group" aria-label="模板系列"></div>
+    <div id="templates" class="templates"></div>
+  </dialog>
+  <input type="file" id="upload" accept="image/*,.svg" hidden>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script>/*__ART__*/</script><script>/*__POSTS__*/</script><script>/*__ENGINE__*/</script><script>/*__VENDOR3D__*/</script><script>/*__ACCESSORIES__*/</script><script>/*__MODEL3D__*/</script><script>/*__LIBRARY__*/</script><script>/*__UI__*/</script>
+</body>
+</html>

@@ -408,12 +408,12 @@
       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cw,ch);
       ctx.setTransform(s*dpr,0,0,s*dpr,x*dpr,y*dpr);this.watchImages();this.paint(ctx,this.state,'mock',true);
     }
-    async exportPNG(mode='mock') {
-      const state=this.getState(),entries=state.layers.filter(l=>l.type==='image').map(l=>imageFor(l.src));
+    async exportPNG(mode='mock', state=this.getState(), scale=4) {
+      const entries=state.layers.filter(l=>l.type==='image').map(l=>imageFor(l.src));
       const camera=cameraSource(state);if(mode!=='art'&&camera)entries.push(imageFor(camera));
       await Promise.all(entries.map(e=>e.ready));if(entries.some(e=>!e.loaded))throw Error('有图片未能读取，请重新导入');
       const mock=mode!=='art', rect=mock?FRAME:{x:0,y:0,w:WIDTH,h:HEIGHT};
-      const canvas=document.createElement('canvas'),scale=4;
+      const canvas=document.createElement('canvas');
       canvas.width=rect.w*scale;canvas.height=rect.h*scale;const ctx=canvas.getContext('2d');
       ctx.setTransform(scale,0,0,scale,-rect.x*scale,-rect.y*scale);this.paint(ctx,state,mock?'mock':'art',false);
       return canvas.toDataURL('image/png');

@@ -104,26 +104,98 @@
     return canvas.toDataURL('image/webp',0.80);
   }
   const style = `
-  dialog.cl-modal {box-sizing:border-box;width:min(540px,calc(100vw - 28px));max-width:initial;max-height:min(88dvh,870px);margin:auto;padding:0;border:1px solid #e1ded7;border-radius:21px;color:#25251f;background:#fffcf6;box-shadow:0 24px 90px #2d261c3b;font:14px/1.5 "DM Sans","Microsoft YaHei",system-ui,sans-serif;overflow:auto;overscroll-behavior:contain;text-align:left}
-  dialog.cl-modal::backdrop{background:#302a2354;backdrop-filter:blur(5px)}
-  dialog.cl-wide{width:min(720px,calc(100vw - 28px))}
-  .cl-modal *{box-sizing:border-box}.cl-modal header.cl-head{position:sticky;inset:0 0 auto;background:#fffcf6f2;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;border-bottom:1px solid #e6e1d8;z-index:2;height:auto}
-  .cl-head h2{font:700 21px/1.4 inherit;font-family:inherit;font-size:21px;font-weight:700;line-height:1.4;color:#22221e;margin:0;letter-spacing:-.05em}
-  .cl-modal button,.cl-modal input{font:inherit}.cl-modal .cl-btn{display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:39px;padding:7px 13px;border:1px solid #dcd7ce;border-radius:10px;color:#34342c;background:#fffdf8;font:600 13px/1.4 inherit;font-family:inherit;font-size:13px;font-weight:600;line-height:1.4;cursor:pointer;text-decoration:none;white-space:normal}
-  .cl-modal .cl-btn:hover{background:#f0ece2;border-color:#bcb3a6}.cl-modal .cl-btn:focus-visible,.cl-modal input:focus-visible{outline:3px solid #f69773;outline-offset:3px}
-  .cl-modal .cl-btn:disabled{opacity:.50;cursor:wait}.cl-modal .cl-primary{color:white;border-color:#c34724;background:#b94726}.cl-modal .cl-primary:hover{color:white;background:#a63919}
-  .cl-modal .cl-close{min-height:34px;min-width:34px;border-radius:50%;font-size:22px;padding:0;line-height:1;font-weight:400}
-  .cl-main{padding:20px 22px 22px}.cl-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:15px}.cl-muted{color:#645f55;font-size:12px;line-height:1.5;margin:0}
-  .cl-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:15px}.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:12px}
-  .cl-card{min-width:0;background:#fffdf8;border:1px solid #e0dbd1;border-radius:13px;overflow:hidden;padding:0 0 10px}.cl-card .cl-open{display:block;width:100%;border:none;background:none;text-align:left;padding:0;color:#222;cursor:pointer}
-  .cl-thumb{display:grid;place-items:center;width:100%;height:146px;background:#eeeae0}.cl-thumb img{height:128px;width:85%;display:block;object-fit:contain}
-  .cl-name{display:block;font-size:15px;font-weight:700;padding:8px 10px 1px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.cl-info{display:block;color:#706a60;font-size:11px;line-height:1.5;padding:1px 10px}
-  .cl-cardtools{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 0}.cl-cardtools .cl-btn{border:0;background:transparent;font-size:12px;min-height:34px;padding:5px 8px}
-  .cl-empty{text-align:center;padding:32px 6px;color:#716c62}.cl-empty strong{display:block;font-size:17px;color:#353328}.cl-options{display:grid;gap:9px}
-  .cl-modal .cl-option{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:66px;text-align:left;padding:12px 16px}.cl-option strong{font-size:15px}.cl-option span{font-size:12px;color:#686358;font-weight:400}
-  .cl-status{margin:12px 0 0;font-size:13px;color:#91431f}.cl-status:empty{display:none}.cl-form label{display:block;margin-bottom:6px;font-size:13px;color:#59554b}
-  .cl-form input{width:100%;padding:10px 12px;border:1px solid #cdc7b9;border-radius:9px;color:#28271f;background:white}
-  .cl-stage{width:100%;height:min(52dvh,445px);min-height:180px;display:grid;place-items:center;perspective:850px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#fffdf2,#e7e6dc);border:1px solid #e6e0d6;border-radius:15px;touch-action:none;cursor:grab;user-select:none}
+  dialog.cl-modal {
+    --modal-border:var(--control-border,#858278);
+    box-sizing:border-box; width:min(490px,calc(100% - 32px)); max-width:none;
+    max-height:min(calc(100dvh - 32px),960px); margin:auto; padding:0; overflow:auto; overscroll-behavior:contain;
+    border:1px solid var(--line); border-radius:16px; background:var(--surface,#fff); color:var(--ink);
+    box-shadow:0 16px 64px rgb(40 35 28 / 18%); font:inherit; font-size:14px; line-height:1.55; text-align:left;
+  }
+  dialog.cl-modal::backdrop {background:rgb(37 33 28 / 35%)}
+  dialog.cl-modal.cl-wide {width:min(740px,calc(100% - 32px))}
+  dialog.cl-modal.model-modal {width:min(880px,calc(100% - 32px))}
+  .cl-modal *, .cl-modal *::after {box-sizing:border-box}
+  .cl-modal .cl-head {
+    position:sticky; top:0; z-index:3; display:flex; justify-content:space-between; align-items:center;
+    gap:16px; padding:12px 20px; background:var(--surface,#fff); border-bottom:1px solid var(--line);
+  }
+  .cl-modal .cl-head h2 {margin:0; color:var(--ink); font:inherit; font-size:18px; font-weight:600}
+  .cl-main {padding:18px 20px 20px}
+  .cl-main p {overflow-wrap:anywhere}
+  .cl-main > div > p:first-child {margin-top:0}
+  .cl-main p:not([class]) {color:var(--muted); line-height:1.7}
+  .cl-modal button, .cl-modal input, .cl-modal textarea {font-family:inherit}
+  .cl-modal .cl-btn {
+    display:inline-flex; align-items:center; justify-content:center; min-height:36px;
+    padding:8px 12px; margin:0; border:1px solid transparent; border-radius:8px;
+    background:var(--stage,#f1f0ec); color:var(--ink); font-size:13px; font-weight:500;
+    line-height:1.4; text-align:center; cursor:pointer; touch-action:manipulation; transition:background-color .15s;
+  }
+  .cl-modal .cl-btn:enabled:hover {background:#e9e6de}
+  .cl-modal :is(.cl-btn,input,textarea,canvas):focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+  .cl-modal .cl-btn:disabled {opacity:.56; cursor:default}
+  .cl-modal .cl-primary {background:var(--accent,#ad4d35); color:#fff}
+  .cl-modal .cl-primary:enabled:hover {background:#90412c}
+  .cl-modal .cl-close {width:36px; padding:0; font-size:23px; font-weight:400; color:var(--muted); background:transparent}
+  .cl-bar,.cl-actions,.model-viewbar,.model-actions,.model-caption {display:flex; align-items:center; gap:8px}
+  .cl-bar,.model-caption {justify-content:space-between; margin-bottom:14px}
+  .cl-muted,.cl-info,.cl-status,.model-help,.model-caption span {color:var(--muted); font-size:13px; line-height:1.5}
+  .cl-muted,.model-help {margin:0}
+  .cl-actions,.model-actions {justify-content:flex-end; flex-wrap:wrap; margin-top:16px}
+  .cl-status {margin:12px 0 0}
+  .cl-status:empty {display:none}
+  .cl-form label {display:block; margin-bottom:6px; color:var(--muted); font-size:13px}
+  .cl-form input {width:100%; border:1px solid var(--modal-border); border-radius:8px; padding:10px 12px; background:var(--surface,#fff); color:var(--ink); font:inherit}
+  .cl-grid {display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px}
+  .cl-card {min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:12px}
+  .cl-modal .cl-btn.cl-open {width:100%; display:block; border:0; border-radius:0; padding:0; background:transparent; text-align:left}
+  .cl-modal .cl-btn.cl-open:focus-visible {outline-offset:-3px}
+  .cl-thumb {display:grid; place-items:center; height:156px; background:var(--stage,#f1f0ec)}
+  .cl-thumb img {display:block; width:85%; height:136px; object-fit:contain}
+  .cl-name,.cl-info {display:block; padding:0 12px}
+  .cl-name {overflow:hidden; margin:10px 0 3px; color:var(--ink); font-size:14px; font-weight:600; text-overflow:ellipsis; white-space:nowrap}
+  .cl-info {font-size:12px}
+  .cl-cardtools {display:flex; flex-wrap:wrap; gap:2px; padding:4px}
+  .cl-cardtools .cl-btn {padding:5px 8px; background:transparent; color:var(--muted); font-size:12px}
+  .cl-empty {padding:36px 16px; background:var(--page,#faf9f5); border-radius:12px; text-align:center}
+  .cl-empty strong {font-weight:600; font-size:16px}
+  .cl-empty p {margin:6px 0 16px; font-size:13px}
+  .cl-options {display:grid}
+  .cl-modal .cl-option {
+    display:grid; grid-template-columns:48px minmax(0,1fr) 10px; gap:12px; align-items:center;
+    width:100%; padding:15px 8px; background:transparent; text-align:left;
+  }
+  .cl-options .cl-option + .cl-option {border-top:1px solid var(--line); border-top-right-radius:0; border-top-left-radius:0}
+  .cl-modal .cl-option:enabled:hover {background:var(--page,#faf9f5)}
+  .cl-option::after {content:''; width:7px; height:7px; border:solid var(--muted); border-width:1.5px 1.5px 0 0; transform:rotate(45deg)}
+  .cl-option-copy {display:grid; gap:4px}
+  .cl-option-copy strong {color:var(--ink); font-weight:600; font-size:14px}
+  .cl-option-detail {color:var(--muted); font-weight:400; font-size:13px; line-height:1.5}
+  .cl-format {display:grid; place-items:center; height:38px; border-radius:8px; background:var(--stage,#f1f0ec); color:var(--muted); font:600 12px/1 ui-monospace,monospace}
+  .cl-options ~ .cl-actions {justify-content:flex-start; padding-top:14px; border-top:1px solid var(--line)}
+  .model-caption {min-width:0}
+  .model-caption strong {overflow:hidden; color:var(--ink); font-size:15px; font-weight:600; white-space:nowrap; text-overflow:ellipsis}
+  .model-caption span {flex:none}
+  .model-frame {position:relative; isolation:isolate}
+  .model-stage,.cl-stage {
+    position:relative; overflow:hidden; width:100%; border:1px solid var(--line);
+    border-radius:12px; background:var(--stage,#f1f0ec); touch-action:none;
+  }
+  .model-stage {height:clamp(220px,56dvh,575px)}
+  .model-stage canvas {display:block; width:100%; height:100%; touch-action:none}
+  .cl-modal .model-stage canvas:focus-visible {outline-offset:-3px}
+  .model-loading {position:absolute; inset:0; display:grid; place-items:center; font-size:13px; color:var(--muted); pointer-events:none}
+  .model-top {position:absolute; z-index:2; inset:10px 10px auto; display:flex; justify-content:space-between; pointer-events:none}
+  .model-modes,.model-zoom,.model-presets {display:inline-flex; align-items:center; padding:2px; border-radius:8px; background:var(--stage,#f1f0ec)}
+  .model-modes,.model-zoom {pointer-events:auto; background:var(--surface,#fff); box-shadow:0 1px 6px rgb(35 30 25 / 12%)}
+  .model-modal :is(.model-modes,.model-zoom,.model-presets) .cl-btn {background:transparent; padding:6px 10px}
+  .model-modal .model-zoom .cl-btn {min-width:36px; padding:4px; font-size:18px}
+  .model-modal .model-modes .cl-btn[aria-pressed="true"],.model-modal .model-modes .cl-btn[aria-pressed="true"]:hover {color:var(--ink); background:var(--tint,#f5e7e0); font-weight:600; box-shadow:inset 0 -2px var(--accent)}
+  .model-modal .model-actions .cl-btn[aria-pressed="true"] {background:var(--tint,#f5e7e0); color:var(--ink)}
+  .model-viewbar {justify-content:space-between; flex-wrap:wrap; margin-top:10px}
+  .model-help {margin-top:12px}
+  .model-actions {padding-top:12px; border-top:1px solid var(--line)}
+  .cl-stage {height:clamp(180px,53dvh,510px); display:grid; place-items:center; perspective:850px; cursor:grab; user-select:none; margin-top:12px}
   .cl-stage::before{content:'';position:absolute;width:29%;height:2.5%;bottom:3.1%;background:#6a62512e;border-radius:50%;filter:blur(4px);pointer-events:none}
   .cl-stage:active{cursor:grabbing}.cl-model{height:85%;position:relative;transform-style:preserve-3d;pointer-events:none}
   .cl-model img.cl-back{max-width:none;position:absolute;display:block;backface-visibility:hidden;user-select:none}
@@ -132,20 +204,47 @@
   .cl-screen::before{content:'';position:absolute;top:3.1%;left:36%;width:28%;height:3.4%;border-radius:50px;background:radial-gradient(circle at 84% 52%,#202c39 0 6%,#050607 9%);box-shadow:0 0 0 1px #202326}
   .cl-screen::after{content:'';position:absolute;bottom:2%;left:34%;height:2px;width:32%;border-radius:5px;background:#555956}
   .cl-edge{left:0;top:0;transform-origin:0 0}.cl-edge-key{position:absolute;left:17%;width:66%;border-radius:3px;background:linear-gradient(90deg,#7a7b73,#dad9cc,#827f72);box-shadow:0 1px 1px #45463f}
-  .cl-angle{display:flex;align-items:center;gap:10px;margin:12px 0;color:#625c52;font-size:12px}.cl-angle input{flex:1;min-width:60px;accent-color:#d65c36}.cl-angle output{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
-  @media(max-width:520px){.cl-main{padding:14px}.cl-modal header.cl-head{padding:13px 15px}.cl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cl-thumb{height:110px}.cl-thumb img{height:98px}.cl-cardtools{padding:5px 3px 0;gap:0}.cl-cardtools .cl-btn{font-size:11px;padding:4px 6px;min-height:35px}.cl-card .cl-info{font-size:10px}.cl-form input{font-size:16px}.cl-modal .cl-btn{touch-action:manipulation}}
+  .cl-angle {display:flex; align-items:center; gap:10px; margin:12px 0; color:var(--muted); font-size:12px}
+  .cl-angle input {flex:1; min-width:60px; accent-color:var(--accent)}
+  .cl-angle output {min-width:30px; text-align:right; font-variant-numeric:tabular-nums}
+  @media (max-width:600px) {
+    dialog.cl-modal,dialog.cl-modal.cl-wide,dialog.cl-modal.model-modal {
+      width:calc(100% - 20px);
+      max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+    }
+    .cl-main {padding:14px}
+    .cl-modal .cl-head {padding:6px 10px 6px 14px}
+    .cl-modal .cl-btn {min-height:44px}
+    .cl-modal .cl-close,.model-modal .model-zoom .cl-btn {min-width:44px}
+    .cl-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); gap:8px}
+    .cl-thumb {height:120px}
+    .cl-thumb img {height:106px}
+    .cl-cardtools {gap:0; padding:2px}
+    .cl-cardtools .cl-btn {min-width:44px; flex:1 0 auto; padding:4px; font-size:12px}
+    .cl-form input {font-size:16px}
+    .model-top {inset:8px 8px auto}
+    .model-stage {height:clamp(230px,48dvh,435px)}
+    .cl-modal .cl-option {padding:12px 4px; gap:10px}
+  }
+  @media (max-height:500px) {
+    dialog.cl-modal {max-height:calc(100dvh - 12px)}
+    .cl-stage,.model-stage {height:55dvh; min-height:160px}
+  }
+  @media (prefers-reduced-motion:reduce) { .cl-modal .cl-btn {transition:none} }
   `;
-  const create = ({engine,getTitle,setTitle,notify=()=>{},onLoad=()=>{}}) => {
+  const create = ({engine,getTitle,setTitle,notify=()=>{},onLoad=()=>{},onSaveState=()=>{}}) => {
     if(!document.getElementById('case-library-css')) {
       const sheet=el('style');sheet.id='case-library-css';sheet.textContent=style;document.head.append(sheet);
     }
     const db=store();
-    let active=null, timer, lastWrite=Promise.resolve(), saveWork=Promise.resolve(), generation=0, tick=0, hydrating=false, storageWarned=false, dialogRef=null;
+    let active=null, timer, lastWrite=Promise.resolve(), saveWork=Promise.resolve(), generation=0, tick=0, hydrating=false, storageWarned=false, dialogRef=null, returnFocus=null;
     const tell=(err, fallback='操作失败，请重试')=>notify(err?.name==='QuotaExceededError' ? '浏览器存储空间不足，请先导出可编辑草稿备份' : (err?.message || fallback));
     const close=()=>{
-      if(dialogRef){const current=dialogRef;dialogRef=null;current.close();current.remove();}
+      if(dialogRef?.open)dialogRef.close();
     };
     const modal=(heading,wide=false)=>{
+      // Nested views (e.g. draft → rename) share the same workbench entry point.
+      if(!dialogRef?.open)returnFocus=document.activeElement;
       close();
       const dialog=el('dialog','cl-modal'+(wide?' cl-wide':''));
       const head=el('header','cl-head'),h=el('h2','',heading);h.id='cl-title-'+uid();dialog.setAttribute('aria-labelledby',h.id);
@@ -158,25 +257,39 @@
         const b=dialog.getBoundingClientRect();
         if(event.clientX<b.left || event.clientX>b.right || event.clientY<b.top || event.clientY>b.bottom)close();
       });
-      dialog.addEventListener('close',()=>{dialog.remove();if(dialogRef===dialog)dialogRef=null;});
+      dialog.addEventListener('close',()=>{
+        dialog.remove();
+        if(dialogRef!==dialog)return;
+        dialogRef=null;
+        const trigger=returnFocus?.closest('details:not([open])')?.querySelector('summary') || returnFocus;
+        if(trigger?.isConnected)trigger.focus({preventScroll:true});
+        returnFocus=null;
+      },{once:true});
       dialog.showModal();
       return {dialog,main,status};
     };
     const quietBackup=()=>{
       clearTimeout(timer);timer=null;
-      if(hydrating) return lastWrite;
+      if(hydrating)return lastWrite;
       const here=generation, version=++tick;
-      const rec={id:'last',current:active,title:titleOf(getTitle()),state:engine.getState(),updated:Date.now()};
+      const current=()=>here===generation && version===tick;
+      onSaveState('saving');
       lastWrite=lastWrite.catch(()=>{}).then(async()=>{
-        if(here!==generation || version!==tick)return;
-        await db.backup(rec); storageWarned=false;
+        if(!current())return;
+        const rec={id:'last',current:active,title:titleOf(getTitle()),state:engine.getState(),updated:Date.now()};
+        await db.backup(rec);
+        if(current()){storageWarned=false;onSaveState('saved');}
       }).catch(()=>{
-        if(!storageWarned){storageWarned=true;notify('自动保存暂不可用，可以导出可编辑草稿备份');}
+        if(!current())return;
+        onSaveState('error');
+        if(!storageWarned){storageWarned=true;notify('自动保存失败，请导出可编辑草稿备份');}
       });
       return lastWrite;
     };
     const autosave=()=>{
       if(hydrating)return;
+      // An earlier write can finish while this revision is still debouncing.
+      tick++;onSaveState('saving');
       clearTimeout(timer);timer=setTimeout(quietBackup,420);
     };
     document.addEventListener('visibilitychange',()=>{if(document.hidden && timer)quietBackup();});
@@ -192,12 +305,23 @@
     };
     const newProject=()=>{clearTimeout(timer);timer=null;generation++;tick++;active=null;};
     const restore=async()=>{
-      const here=generation;
+      const here=generation, version=tick;
+      let last;
       try{
-        const last=await db.recover();
-        if(!last?.state || here!==generation)return false;
-        await load(last.state,last.title,last.current,false);return true;
-      }catch{notify('未能恢复上次编辑，可从草稿箱打开已保存的版本');return false;}
+        last=await db.recover();
+      }catch{
+        if(here===generation && version===tick){onSaveState('error');notify('未能读取本地恢复记录，可从草稿箱打开已保存的版本');}
+        return false;
+      }
+      if(here!==generation || version!==tick)return false;
+      if(!last?.state){await quietBackup();return false;}
+      try{
+        await load(last.state,last.title,last.current,false);
+        onSaveState('saved');return true;
+      }catch{
+        onSaveState('error');notify('未能恢复上次编辑，可从草稿箱打开已保存的版本');
+        return false;
+      }
     };
     const save=()=>{
       const here=generation;
@@ -213,26 +337,27 @@
       saveWork=saveWork.catch(()=>{}).then(saveOne).catch(err=>{tell(err,'保存失败，请导出可编辑草稿备份');});
       return saveWork;
     };
-    const importFile = async file => {
+    const importFile = async (file,dialog) => {
       if(!file || file.size>MAX_FILE) throw new Error('请选择小于 72 MB 的可编辑草稿');
       let parsed;
       try {parsed=JSON.parse(await file.text());}
       catch {throw new Error('无法读取文件，请选择导出的 JSON 草稿');}
       if(parsed?.format!=='caseatelier' || parsed.version!==1) throw new Error('此文件不是可识别的可编辑草稿');
+      if(dialogRef!==dialog || !dialog.open)return;
       const state=validate(parsed.state);
-      await load(state,titleOf(parsed.title),null);close();notify('已导入草稿，可以继续编辑');
+      await load(state,titleOf(parsed.title),null);if(dialogRef===dialog)close();notify('已导入草稿，可以继续编辑');
     };
     const importer=(main,status)=>{
       const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;main.append(file);
       file.addEventListener('change',async()=>{
         if(!file.files?.length)return;
-        try {await importFile(file.files[0]);}
+        try {await importFile(file.files[0],file.closest('dialog'));}
         catch(err){status.textContent=err.message;file.value='';}
       });
       return ()=>file.click();
     };
     const renameDraft=async rec=>{
-      const {main,status}=modal('重命名草稿');
+      const {dialog,main,status}=modal('重命名草稿');
       const form=el('form','cl-form');const input=el('input');input.id='cl-new-title';input.required=true;input.maxLength=NAME_LIMIT;input.value=rec.title;
       const label=el('label','','设计名称');label.htmlFor=input.id;
       const actions=el('div','cl-actions'),done=btn('保存名称',()=>{},'cl-primary');done.type='submit';
@@ -243,20 +368,20 @@
         try{
           const record=await db.readProject(rec.id);if(!record)throw new Error('草稿已不存在');
           record.title=titleOf(input.value);record.updated=Date.now();await db.write(record);
-          if(active===rec.id){setTitle(record.title);await quietBackup();}await drafts();
+          if(active===rec.id){setTitle(record.title);await quietBackup();}if(dialogRef===dialog && dialog.open)await drafts();
         }catch(error){status.textContent=error.message;done.disabled=false;}
       });
     };
     const deleteDraft=rec=>{
-      const {main,status}=modal('删除这份草稿？');
-      main.append(el('p','','「'+rec.title+'」将从本设备的草稿箱删除。'));
+      const {dialog,main,status}=modal('删除这份草稿？');
+      main.append(el('p','','「'+rec.title+'」将从当前浏览器的草稿箱删除。'));
       const actions=el('div','cl-actions');
       const confirm=btn('删除草稿',async()=>{
         confirm.disabled=true;
         try{
           await db.remove(rec.id);
           if(active===rec.id){newProject();await quietBackup();}
-          await drafts();
+          if(dialogRef===dialog && dialog.open)await drafts();
         }catch(err){status.textContent=err.message;confirm.disabled=false;}
       },'cl-primary');
       actions.append(btn('保留草稿',drafts),confirm);main.append(actions);
@@ -268,18 +393,19 @@
       try{
         await saveWork;
         const rows=(await db.list()).sort((a,b)=>b.updated-a.updated);
-        if(dialogRef!==dialog)return;
-        count.textContent='此设备 · '+rows.length+' 份草稿';
+        if(dialogRef!==dialog || !dialog.open)return;
+        count.textContent='当前浏览器 · '+rows.length+' 份草稿';
         if(!rows.length){
           const empty=el('div','cl-empty');empty.append(el('strong','','还没有保存的草稿'),el('p','','把当前的设计存下来，随时回来继续编辑。'));
-          empty.append(btn('保存当前设计',async()=>{if(await save())await drafts();},'cl-primary'));main.append(empty);return;
+          empty.append(btn('保存当前设计',async()=>{if(await save() && dialogRef===dialog && dialog.open)await drafts();},'cl-primary'));main.append(empty);return;
         }
         const grid=el('div','cl-grid');main.append(grid);
         for(const rec of rows){
           const card=el('article','cl-card'),thumb=el('span','cl-thumb'),open=btn('',async()=>{
             try{
               const r=await db.readProject(rec.id);if(!r)throw new Error('草稿已不存在');
-              await load(r.state,r.title,r.id);close();notify('已打开「'+r.title+'」');
+              if(dialogRef!==dialog || !dialog.open)return;
+              await load(r.state,r.title,r.id);if(dialogRef===dialog)close();notify('已打开「'+r.title+'」');
             }catch(err){status.textContent=err.message;}
           },'cl-open');
           open.setAttribute('aria-label','打开 '+rec.title);
@@ -291,7 +417,7 @@
             try{
               const r=await db.readProject(rec.id);if(!r)throw new Error('草稿已不存在');
               const replica={...r,id:uid(),title:titleOf(r.title.slice(0,NAME_LIMIT-5)+' · 副本'),updated:Date.now()};
-              await db.write(replica);await drafts();notify('副本已加入草稿箱');
+              await db.write(replica);if(dialogRef===dialog && dialog.open)await drafts();notify('副本已加入草稿箱');
             }catch(err){status.textContent=err.message;duplicate.disabled=false;}
           });
           controls.append(duplicate,btn('改名',()=>renameDraft(rec)),btn('删除',()=>deleteDraft(rec)));
@@ -299,9 +425,9 @@
         }
       }catch(err){count.textContent='';status.textContent='暂时无法读取本地草稿，请检查浏览器存储权限';}
     };
-    const basicPreview=async()=>{
-      const {main,status,dialog}=modal('兼容预览');
-      main.append(el('p','cl-muted','当前设备未能启用 WebGL，已切换为基础旋转视图。'));
+    const basicPreview=async(reason='未能启用 WebGL。')=>{
+      const {main,status,dialog}=modal('兼容预览',true);
+      main.append(el('p','cl-muted',reason+' 当前使用可旋转的成品效果图。'));
       const stage=el('div','cl-stage'),model=el('div','cl-model'),img=el('img','cl-back');img.alt='包含机身、壳边和镜头开孔的成品背面效果';img.draggable=false;
       const state=engine.getState();
       const {w:logicalWidth,h:logicalHeight,x:inset,r:cornerRadius,sideButtons}=engine.getModelMetrics(state);
@@ -377,13 +503,13 @@
         model.replaceChildren(...edges,img,front);
       }
       try{
-        const src=await engine.exportPNG('mock');if(dialogRef!==dialog)return;
-        img.src=src;await img.decode();if(dialogRef!==dialog)return;
+        const src=await engine.exportPNG('mock');if(dialogRef!==dialog || !dialog.open)return;
+        img.src=src;await img.decode();if(dialogRef!==dialog || !dialog.open)return;
         stage.replaceChildren(model);buildSides();observer=new ResizeObserver(buildSides);observer.observe(model);
       }catch(err){status.textContent='未能生成效果图，请返回编辑后重试';loading.remove();}
     };
     const preview=async()=>{
-      if(!window.Case3D?.create)return basicPreview();
+      if(!window.Case3D?.create)return basicPreview('三维模块未载入。');
       const {main,status,dialog}=modal('3D 成品预览',true);
       dialog.classList.add('model-modal');
       const state=engine.getState(),caption=el('div','model-caption');
@@ -401,7 +527,7 @@
       const fitted=control('装机',()=>changeInstalled(true)),empty=control('空壳',()=>changeInstalled(false));
       modes.append(fitted,empty);fitted.setAttribute('aria-pressed','true');empty.setAttribute('aria-pressed','false');
       const stage=el('div','model-stage');stage.setAttribute('aria-label','三维模型，拖动旋转，滚轮或双指缩放');
-      const loading=el('div','model-loading','正在生成三维模型…');stage.append(loading);
+      const loading=el('div','model-loading','正在生成三维模型…');loading.setAttribute('role','status');stage.append(loading);
       const frame=el('div','model-frame');frame.append(stage,top);main.append(frame);
       const lower=el('div','model-viewbar'),actions=el('div','model-actions'),views=el('div','model-presets');
       const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -414,14 +540,15 @@
       const sizes=el('div','model-zoom');
       const less=control('−',()=>view?.zoomBy(1/1.18)),more=control('＋',()=>view?.zoomBy(1.18));less.setAttribute('aria-label','缩小三维模型');more.setAttribute('aria-label','放大三维模型');
       sizes.append(less,more);top.append(sizes);
+      views.setAttribute('role','group');views.setAttribute('aria-label','模型视角');
       views.append(control('背面',()=>viewAt(0,0)),control('侧面',()=>viewAt(86,5)),control('正面',()=>viewAt(180,0)));
       lower.append(views,reset);main.append(lower);
-      const helper=el('p','model-help','拖动查看上下左右，滚轮或双指可缩放。');main.append(helper);
+      const helper=el('p','model-help','拖动旋转，滚轮或双指缩放。按住 Shift 拖动或双指移动可平移。模型仅供设计预览。');main.append(helper);
       const exportModel=control('下载 3D 模型',async()=>{
         if(!view||busy)return;busy=true;exportModel.disabled=true;exportModel.textContent='正在导出…';
         try{
           const currentMode=installed?'装机':'空壳',blob=await view.exportGLB();
-          if(!alive)return;
+          if(!alive || !dialog.open)return;
           const url=URL.createObjectURL(blob);
           download(url,fileName(getTitle())+'-'+currentMode+'.glb');setTimeout(()=>URL.revokeObjectURL(url),60000);
           status.textContent='已准备好 GLB 模型文件。';
@@ -435,30 +562,39 @@
       const dispose=()=>{if(!alive)return;alive=false;reduced.removeEventListener('change',mediaChanged);view?.dispose();};
       dialog.addEventListener('close',dispose,{once:true});
       try{
-        const built=await window.Case3D.create(stage,engine,{onUnavailable:()=>{if(alive&&dialogRef===dialog){dispose();basicPreview();}}});
-        if(!alive||dialogRef!==dialog){built.dispose();return;}
+        const built=await window.Case3D.create(stage,engine,{onUnavailable:()=>{if(alive && dialogRef===dialog && dialog.open){dispose();basicPreview('WebGL 上下文已中断。');}}});
+        if(!alive||dialogRef!==dialog||!dialog.open){built.dispose();return;}
         view=built;loading.remove();stage.dataset.ready='true';
         controls.forEach(b=>b.disabled=false);mediaChanged();setSpin(false);
-      }catch{if(alive&&dialogRef===dialog){dispose();return basicPreview();}}
+      }catch(error){
+        if(alive && dialogRef===dialog && dialog.open){
+          dispose();
+          return basicPreview(/WebGL/i.test(error?.message)?'未能启用 WebGL。':'三维模型载入失败。');
+        }
+      }
     };
     const exportDialog=()=>{
       const {main,status}=modal('导出作品');const options=el('div','cl-options');main.append(options);
-      const option=(name,detail,action)=>{
+      const option=(name,format,detail,action)=>{
         const b=btn('',async()=>{
-          b.disabled=true;status.textContent='';
+          b.disabled=true;b.setAttribute('aria-busy','true');status.textContent='正在生成'+format+' 文件…';
           try{await action();status.textContent='文件已准备好，请查看浏览器下载。';}
           catch(err){status.textContent=err.message||'导出失败，请重试';}
-          finally{b.disabled=false;}
-        },'cl-option');b.append(el('strong','',name),el('span','',detail));options.append(b);
+          finally{b.disabled=false;b.removeAttribute('aria-busy');}
+        },'cl-option');
+        const copy=el('span','cl-option-copy');
+        copy.append(el('strong','',name),el('span','cl-option-detail',detail));
+        b.setAttribute('aria-label',name+' '+format+'。'+detail);
+        b.append(el('span','cl-format',format),copy);options.append(b);
       };
       const png=async(kind,suffix)=>download(await engine.exportPNG(kind),fileName(getTitle())+'-'+suffix+'.png');
-      option('图案 PNG','保留壳底和图案，透明壳底保留透明区域。',()=>png('art','图案'));
-      option('上壳效果图 PNG','包含机身颜色、镜头和壳边，适合分享。',()=>png('mock','效果'));
-      if(window.Case3D?.exportGLB)option('三维模型 GLB','下载带当前图案与配件的装机模型。',async()=>{
+      option('图案','PNG','保留壳底和图案，透明壳底保留透明区域。',()=>png('art','图案'));
+      option('上壳效果图','PNG','包含机身颜色、镜头和壳边，适合分享。',()=>png('mock','效果'));
+      if(window.Case3D?.exportGLB)option('三维模型','GLB','下载带当前图案与配件的装机模型。',async()=>{
         const name=fileName(getTitle()),blob=await Case3D.exportGLB(engine,{installed:true});
         const url=URL.createObjectURL(blob);download(url,name+'-装机.glb');setTimeout(()=>URL.revokeObjectURL(url),60000);
       });
-      option('可编辑草稿 JSON','包含照片与所有图层，可在另一台设备上导入。',()=>{
+      option('可编辑草稿','JSON','包含照片与所有图层，可在另一台设备上导入。',()=>{
         const data={format:'caseatelier',version:1,title:titleOf(getTitle()),state:engine.getState()};
         const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
         if(blob.size>MAX_FILE)throw new Error('草稿超过 72 MB，请缩小照片后再试');
@@ -466,7 +602,7 @@
       });
       const actions=el('div','cl-actions');actions.append(btn('导入可编辑草稿',importer(main,status)));main.append(actions);
     };
-    return {save,drafts,preview,exportDialog,autosave,restore,newProject};
+    return {modal,save,drafts,preview,exportDialog,autosave,restore,newProject};
   };
   window.CaseLibrary={create};
 })();
