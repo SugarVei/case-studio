@@ -320,6 +320,7 @@
       this.canvas=canvas;this.ctx=canvas.getContext('2d');this.state=copy(defaults);
       this.onChange=onChange;this.onSelect=onSelect;this.onNotice=onNotice;
       this.selectedId=null;this.tool='select';this.brush={color:'#403c35',size:5,opacity:1};
+      this.editingEnabled=true;
       this.history=[];this.future=[];this.imagesWatched=new Set();this.gesture=null;this.view={s:1,x:0,y:0};
       canvas.style.touchAction='none';
       canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));
@@ -465,7 +466,7 @@
       const hit=ctx.isPointInPath(geometry(this.state).printable,p.x,p.y,'evenodd');ctx.restore();return hit;
     }
     down(e) {
-      if(e.button!==0)return;
+      if(!this.editingEnabled||e.button!==0)return;
       const p=this.point(e);
       if(this.gesture) {
         const g=this.gesture;
@@ -547,13 +548,24 @@
     }
     end(e,cancel=false) {
       const g=this.gesture;if(!g || (e.pointerId!==g.pid && e.pointerId!==g.other))return;
-      if(this.canvas.hasPointerCapture?.(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);
       if(g.kind==='pinch' && !cancel){
+        if(this.canvas.hasPointerCapture?.(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);
         const remaining=e.pointerId===g.pid?g.other:g.pid,point=g.touches.get(remaining);
         Object.assign(g,{kind:'move',pid:remaining,other:undefined,start:point,last:point,initial:copy(g.l)});
         return;
       }
+      this.finishGesture(cancel);
+    }
+    setEditingEnabled(enabled) {
+      if(!enabled)this.finishGesture();
+      this.editingEnabled=enabled;
+    }
+    finishGesture(cancel=false) {
+      const g=this.gesture;if(!g)return;
       this.gesture=null;
+      for(const id of [g.pid,g.other]){
+        if(id!=null&&this.canvas.hasPointerCapture?.(id))this.canvas.releasePointerCapture(id);
+      }
       if(cancel){this.state=g.before;this.render();return;}
       if(g.changed)this.commit(g.before);else this.render();
     }

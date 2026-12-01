@@ -88,7 +88,7 @@ i[data-icon] svg,.icon-button svg {display:block;width:100%;height:100%;fill:non
 .tooltab.active,.tooltab[aria-pressed=true] {background:var(--tint);color:#913e29;font-weight:600}
 .tooltab.active::before,.tooltab[aria-pressed=true]::before {content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--accent)}
 .nav-divider {height:1px;background:var(--line);margin:10px 6px;flex:none}
-.stage {position:relative;min-height:0;min-width:0;display:grid;grid-template-rows:58px minmax(0,1fr) 75px;background:var(--stage);container-type:inline-size}
+.stage {position:relative;min-height:0;min-width:0;display:grid;grid-template-rows:58px minmax(0,1fr) auto;background:var(--stage);container-type:inline-size}
 .stage-top {min-width:0;padding-inline:24px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .stage-tag {color:#504d46;font-weight:550;font-size:13px;gap:7px;white-space:nowrap}
 .stage-tag i {width:15px;height:15px}
@@ -102,13 +102,23 @@ i[data-icon] svg,.icon-button svg {display:block;width:100%;height:100%;fill:non
 .registration b:nth-child(2) {top:0;right:0;border-width:1px 1px 0 0}
 .registration b:nth-child(3) {bottom:0;left:0;border-width:0 0 1px 1px}
 .registration b:nth-child(4) {bottom:0;right:0;border-width:0 1px 1px 0}
-.canvas-controls {display:flex;justify-content:center;align-items:center;padding-inline:20px}
+.canvas-controls {display:flex;justify-content:center;align-items:center;min-height:75px;padding:5px 12px}
+.stage [hidden] {display:none!important}
+#previewStage {position:relative;min-height:0;min-width:0}
+#modeNotice {padding-left:9px;border-left:1px solid #bbb6ab;font-size:12px;font-weight:500;color:var(--muted)}
+.preview-mode .tool-nav,.preview-mode .inspector {color:var(--muted)}
+.preview-mode #options {opacity:.72}
+.preview-mode .namewrap i {visibility:hidden}
 .rail,.zoom {display:flex;align-items:center;gap:2px;padding:4px;background:var(--surface);border:1px solid #d4d0c6;border-radius:11px}
-.rail {box-shadow:0 2px 6px #4b413310}
+.rail {box-shadow:0 2px 6px #4b413310;max-width:100%}
+.rail-tools,.rail-tail,.view-switch {display:flex;align-items:center;gap:2px}
+.view-switch {gap:0;padding:2px;border-radius:7px;background:#f0eee8}
+.rail .view-switch button {height:29px;min-width:35px;color:var(--muted);border:1px solid transparent;border-radius:5px;font-size:12px;font-weight:600;letter-spacing:.02em}
 .rail button,.zoom button {display:grid;place-items:center;height:33px;min-width:33px;padding:0 5px;border-radius:6px}
 .rail button:not(:disabled):hover,.zoom button:not(:disabled):hover {background:#f0eee9}
 .rail button.on,.rail button[aria-pressed=true] {background:var(--tint);color:var(--accent-hover)}
 .rail button.on:hover {background:#efddd3}
+.rail .view-switch button[aria-pressed=true] {background:var(--tint);color:var(--accent-hover);border-color:#b6755d}
 .rail-divider {width:1px;height:18px;background:var(--line);margin:0 4px}
 .zoom {position:absolute;bottom:21px;right:22px;padding:2px;gap:0;border-radius:8px}
 .zoom button {font-size:12px;font-variant-numeric:tabular-nums;min-width:27px;height:27px}
@@ -254,7 +264,8 @@ dialog::backdrop {background:rgba(46,41,35,.35)}
   .menu-actions .bar-action {padding-inline:12px}
   .workspace,.panel-open .workspace {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;min-height:270px}
   .panel-open .workspace {grid-template-rows:minmax(130px,1fr) min(40dvh,355px) auto}
-  .stage {grid-column:1;grid-row:1;grid-template-rows:54px minmax(0,1fr) 62px}
+  .stage {grid-column:1;grid-row:1;grid-template-rows:54px minmax(0,1fr) auto}
+  .canvas-controls {min-height:62px}
   .tool-nav {grid-column:1;grid-row:2;border-right:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
   .panel-open .tool-nav {grid-row:3}
   .tool-scroller {overflow:auto;scrollbar-width:thin;display:flex;flex-direction:row;align-items:center;padding:4px;gap:0}
@@ -284,7 +295,10 @@ dialog::backdrop {background:rgba(46,41,35,.35)}
   .zoom {border:0;background:transparent}
   .zoom button {padding:0 2px}
   .rail {padding:2px}
-  .canvas-controls {padding-inline:8px}
+  .rail,.rail-tools,.rail-tail {gap:0}
+  .rail .view-switch button {min-width:44px;height:44px}
+  .rail-divider {margin-inline:3px}
+  .canvas-controls {padding-inline:5px}
   .sw {width:44px;height:44px;transform:none;background-clip:content-box!important;padding:6px;border-color:transparent}
   .sw:not(.custom)::after {content:"";position:absolute;inset:5px;border:1px solid var(--control);border-radius:50%}
   .sw.on::after,.sw[aria-pressed=true]::after {inset:2px;border:2px solid var(--accent)}
@@ -300,10 +314,7 @@ dialog::backdrop {background:rgba(46,41,35,.35)}
   .stage-tag i {display:none}
   .zoom {top:4px;bottom:auto;right:6px}
 }
-@media (min-width:371px) and (max-width:430px) { .head-actions #preview i {display:none} }
 @media (max-width:370px) {
-  .head-actions #preview {width:44px;padding:0}
-  #preview span {display:none}
   .stage-top {gap:2px;padding-inline-start:8px}
   .panel-toggle {gap:2px;padding-inline:2px}
 }
@@ -311,11 +322,22 @@ dialog::backdrop {background:rgba(46,41,35,.35)}
   :root {--head-height:calc(48px + env(safe-area-inset-top,0px));--panel-width:clamp(232px,31vw,280px)}
   .tool-scroller {padding-block:6px}
   .tooltab {min-height:44px;gap:1px}
-  .stage {grid-template-rows:44px minmax(0,1fr) 50px}
+  .stage {grid-template-rows:44px minmax(0,1fr) auto}
+  .canvas-controls {min-height:50px;padding-block:2px}
   .zoom {top:0;bottom:auto}
   .workspace {min-height:230px}
   .gallery-dialog {max-height:94dvh}
   #options {padding-bottom:12px}
+}
+@media (pointer:coarse) {
+  @container (max-width:385px) {
+    .rail {flex-direction:column;gap:0}
+    .rail-tail {border-top:1px solid var(--line);padding-top:2px}
+    .rail-tail>.rail-divider:first-child {display:none}
+  }
+}
+@container (max-width:330px) {
+  .rail {flex-wrap:wrap;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
@@ -349,7 +371,6 @@ dialog::backdrop {background:rgba(46,41,35,.35)}
         </div>
       </details>
       <span class="header-divider" aria-hidden="true"></span>
-      <button id="preview" class="bar-action outlined" aria-label="3D 预览" title="3D 预览"><i data-icon="cube"></i><span>3D 预览</span></button>
       <button id="export" class="bar-action primary" aria-label="导出作品" title="导出作品"><i data-icon="download"></i><span>导出</span></button>
     </nav>
   </header>
@@ -364,22 +385,32 @@ dialog::backdrop {background:rgba(46,41,35,.35)}
     </nav>
     <section id="stage" class="stage" aria-label="设计画布">
       <div class="stage-top">
-        <div class="stage-tag"><i data-icon="phone"></i><span id="modeltag">iPhone 17 Pro</span></div>
+        <div class="stage-tag"><i data-icon="phone"></i><span id="modeltag">iPhone 17 Pro</span><span id="modeNotice" hidden>只读预览</span></div>
         <button id="inspectorToggle" class="panel-toggle" aria-controls="inspector" aria-expanded="false"><i data-icon="sliders"></i>属性</button>
       </div>
-      <div class="artboard">
+      <div class="artboard" id="editorStage">
         <div class="registration" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
         <div id="phoneWrap" class="phone-wrap"><canvas id="phone" aria-label="手机壳画布，可拖动素材或绘制笔迹"></canvas></div>
       </div>
+      <section id="previewStage" aria-label="手机壳 3D 只读预览" hidden></section>
       <div class="canvas-controls">
         <div class="rail" role="group" aria-label="画布快捷工具">
-          <button data-rail="select" title="选择与移动 (V)" aria-label="选择与移动"><i data-icon="cursor"></i></button>
-          <button data-rail="pen" title="画笔 (B)" aria-label="使用画笔"><i data-icon="pen"></i></button>
-          <button data-rail="eraser" title="橡皮擦 (E)" aria-label="使用橡皮擦"><i data-icon="eraser"></i></button>
-          <button data-rail="ruler" title="画直线 (L)" aria-label="标尺画直线"><i data-icon="ruler"></i></button>
-          <span class="rail-divider" aria-hidden="true"></span>
-          <button id="undo" title="撤销" aria-label="撤销"><i data-icon="undo"></i></button>
-          <button id="redo" title="重做" aria-label="重做"><i data-icon="redo"></i></button>
+          <div class="rail-tools">
+            <button data-rail="select" title="选择与移动 (V)" aria-label="选择与移动"><i data-icon="cursor"></i></button>
+            <button data-rail="pen" title="画笔 (B)" aria-label="使用画笔"><i data-icon="pen"></i></button>
+            <button data-rail="eraser" title="橡皮擦 (E)" aria-label="使用橡皮擦"><i data-icon="eraser"></i></button>
+            <button data-rail="ruler" title="画直线 (L)" aria-label="标尺画直线"><i data-icon="ruler"></i></button>
+          </div>
+          <div class="rail-tail">
+            <span class="rail-divider" aria-hidden="true"></span>
+            <button id="undo" title="撤销" aria-label="撤销"><i data-icon="undo"></i></button>
+            <button id="redo" title="重做" aria-label="重做"><i data-icon="redo"></i></button>
+            <span class="rail-divider" aria-hidden="true"></span>
+            <div class="view-switch" role="group" aria-label="画布模式">
+              <button id="mode2d" type="button" aria-label="2D 编辑" aria-controls="editorStage" aria-pressed="true" title="2D 编辑">2D</button>
+              <button id="preview" type="button" aria-label="3D 预览" aria-controls="previewStage" aria-pressed="false" title="3D 只读预览">3D</button>
+            </div>
+          </div>
         </div>
         <div class="zoom" role="group" aria-label="画布缩放">
           <button id="zoomOut" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
@@ -1466,6 +1497,7 @@ window.CaseThumbs = {"zip-06":"data:image/webp;base64,UklGRsgQAABXRUJQVlA4WAoAAA
       this.canvas=canvas;this.ctx=canvas.getContext('2d');this.state=copy(defaults);
       this.onChange=onChange;this.onSelect=onSelect;this.onNotice=onNotice;
       this.selectedId=null;this.tool='select';this.brush={color:'#403c35',size:5,opacity:1};
+      this.editingEnabled=true;
       this.history=[];this.future=[];this.imagesWatched=new Set();this.gesture=null;this.view={s:1,x:0,y:0};
       canvas.style.touchAction='none';
       canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));
@@ -1611,7 +1643,7 @@ window.CaseThumbs = {"zip-06":"data:image/webp;base64,UklGRsgQAABXRUJQVlA4WAoAAA
       const hit=ctx.isPointInPath(geometry(this.state).printable,p.x,p.y,'evenodd');ctx.restore();return hit;
     }
     down(e) {
-      if(e.button!==0)return;
+      if(!this.editingEnabled||e.button!==0)return;
       const p=this.point(e);
       if(this.gesture) {
         const g=this.gesture;
@@ -1693,13 +1725,24 @@ window.CaseThumbs = {"zip-06":"data:image/webp;base64,UklGRsgQAABXRUJQVlA4WAoAAA
     }
     end(e,cancel=false) {
       const g=this.gesture;if(!g || (e.pointerId!==g.pid && e.pointerId!==g.other))return;
-      if(this.canvas.hasPointerCapture?.(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);
       if(g.kind==='pinch' && !cancel){
+        if(this.canvas.hasPointerCapture?.(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);
         const remaining=e.pointerId===g.pid?g.other:g.pid,point=g.touches.get(remaining);
         Object.assign(g,{kind:'move',pid:remaining,other:undefined,start:point,last:point,initial:copy(g.l)});
         return;
       }
+      this.finishGesture(cancel);
+    }
+    setEditingEnabled(enabled) {
+      if(!enabled)this.finishGesture();
+      this.editingEnabled=enabled;
+    }
+    finishGesture(cancel=false) {
+      const g=this.gesture;if(!g)return;
       this.gesture=null;
+      for(const id of [g.pid,g.other]){
+        if(id!=null&&this.canvas.hasPointerCapture?.(id))this.canvas.releasePointerCapture(id);
+      }
       if(cancel){this.state=g.before;this.render();return;}
       if(g.changed)this.commit(g.before);else this.render();
     }
@@ -6063,7 +6106,6 @@ window.CaseAccessoryMeshes = (T,state) => {
   }
   dialog.cl-modal::backdrop {background:rgb(37 33 28 / 35%)}
   dialog.cl-modal.cl-wide {width:min(740px,calc(100% - 32px))}
-  dialog.cl-modal.model-modal {width:min(880px,calc(100% - 32px))}
   .cl-modal *, .cl-modal *::after {box-sizing:border-box}
   .cl-modal .cl-head {
     position:sticky; top:0; z-index:3; display:flex; justify-content:space-between; align-items:center;
@@ -6087,11 +6129,11 @@ window.CaseAccessoryMeshes = (T,state) => {
   .cl-modal .cl-primary {background:var(--accent,#ad4d35); color:#fff}
   .cl-modal .cl-primary:enabled:hover {background:#90412c}
   .cl-modal .cl-close {width:36px; padding:0; font-size:23px; font-weight:400; color:var(--muted); background:transparent}
-  .cl-bar,.cl-actions,.model-viewbar,.model-actions,.model-caption {display:flex; align-items:center; gap:8px}
-  .cl-bar,.model-caption {justify-content:space-between; margin-bottom:14px}
-  .cl-muted,.cl-info,.cl-status,.model-help,.model-caption span {color:var(--muted); font-size:13px; line-height:1.5}
-  .cl-muted,.model-help {margin:0}
-  .cl-actions,.model-actions {justify-content:flex-end; flex-wrap:wrap; margin-top:16px}
+  .cl-bar,.cl-actions {display:flex; align-items:center; gap:8px}
+  .cl-bar {justify-content:space-between; margin-bottom:14px}
+  .cl-muted,.cl-info,.cl-status {color:var(--muted); font-size:13px; line-height:1.5}
+  .cl-muted {margin:0}
+  .cl-actions {justify-content:flex-end; flex-wrap:wrap; margin-top:16px}
   .cl-status {margin:12px 0 0}
   .cl-status:empty {display:none}
   .cl-form label {display:block; margin-bottom:6px; color:var(--muted); font-size:13px}
@@ -6123,29 +6165,54 @@ window.CaseAccessoryMeshes = (T,state) => {
   .cl-option-detail {color:var(--muted); font-weight:400; font-size:13px; line-height:1.5}
   .cl-format {display:grid; place-items:center; height:38px; border-radius:8px; background:var(--stage,#f1f0ec); color:var(--muted); font:600 12px/1 ui-monospace,monospace}
   .cl-options ~ .cl-actions {justify-content:flex-start; padding-top:14px; border-top:1px solid var(--line)}
-  .model-caption {min-width:0}
-  .model-caption strong {overflow:hidden; color:var(--ink); font-size:15px; font-weight:600; white-space:nowrap; text-overflow:ellipsis}
-  .model-caption span {flex:none}
-  .model-frame {position:relative; isolation:isolate}
-  .model-stage,.cl-stage {
-    position:relative; overflow:hidden; width:100%; border:1px solid var(--line);
-    border-radius:12px; background:var(--stage,#f1f0ec); touch-action:none;
+  .preview-dialog-host {height:clamp(240px,60dvh,640px)}
+  .inline-preview {
+    position:relative; isolation:isolate; width:100%; height:100%; min-height:0; min-width:0;
+    display:grid; grid-template-rows:auto minmax(0,1fr); grid-template-columns:minmax(0,1fr);
   }
-  .model-stage {height:clamp(220px,56dvh,575px)}
-  .model-stage canvas {display:block; width:100%; height:100%; touch-action:none}
-  .cl-modal .model-stage canvas:focus-visible {outline-offset:-3px}
-  .model-loading {position:absolute; inset:0; display:grid; place-items:center; font-size:13px; color:var(--muted); pointer-events:none}
-  .model-top {position:absolute; z-index:2; inset:10px 10px auto; display:flex; justify-content:space-between; pointer-events:none}
-  .model-modes,.model-zoom,.model-presets {display:inline-flex; align-items:center; padding:2px; border-radius:8px; background:var(--stage,#f1f0ec)}
-  .model-modes,.model-zoom {pointer-events:auto; background:var(--surface,#fff); box-shadow:0 1px 6px rgb(35 30 25 / 12%)}
-  .model-modal :is(.model-modes,.model-zoom,.model-presets) .cl-btn {background:transparent; padding:6px 10px}
-  .model-modal .model-zoom .cl-btn {min-width:36px; padding:4px; font-size:18px}
-  .model-modal .model-modes .cl-btn[aria-pressed="true"],.model-modal .model-modes .cl-btn[aria-pressed="true"]:hover {color:var(--ink); background:var(--tint,#f5e7e0); font-weight:600; box-shadow:inset 0 -2px var(--accent)}
-  .model-modal .model-actions .cl-btn[aria-pressed="true"] {background:var(--tint,#f5e7e0); color:var(--ink)}
-  .model-viewbar {justify-content:space-between; flex-wrap:wrap; margin-top:10px}
-  .model-help {margin-top:12px}
-  .model-actions {padding-top:12px; border-top:1px solid var(--line)}
-  .cl-stage {height:clamp(180px,53dvh,510px); display:grid; place-items:center; perspective:850px; cursor:grab; user-select:none; margin-top:12px}
+  .inline-preview .model-top {
+    z-index:2; display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0;
+    padding:0 clamp(8px,2vw,24px) 3px;
+  }
+  .inline-preview :is(.model-modes,.model-zoom,.model-options>summary,.cl-angle,.model-actions) {
+    display:inline-flex; align-items:center; gap:2px; padding:2px; border:1px solid var(--line);
+    border-radius:8px; background:var(--surface,#fff); color:var(--ink);
+  }
+  .inline-preview :is(.cl-btn,summary) {
+    display:inline-flex; align-items:center; justify-content:center; margin:0; border:0; border-radius:6px;
+    min-height:32px; padding:4px 9px; background:transparent; color:var(--ink); font:inherit; font-size:13px;
+    line-height:1.3; cursor:pointer; touch-action:manipulation; white-space:nowrap;
+  }
+  .inline-preview :is(.cl-btn,summary):hover {background:var(--bg,#faf9f5)}
+  .inline-preview .cl-btn[aria-pressed=true] {background:var(--tint,#f5e7e0); color:var(--accent-hover,#893d29); font-weight:600; box-shadow:inset 0 -2px var(--accent)}
+  .inline-preview .cl-btn:disabled {opacity:.48;cursor:default}
+  .inline-preview .model-zoom {margin-left:auto}
+  .inline-preview .model-zoom .cl-btn {min-width:32px; font-size:17px}
+  .inline-preview .model-options {position:relative}
+  .inline-preview .model-options>summary {gap:8px;padding:0 10px;min-height:38px;list-style:none}
+  .model-options>summary::-webkit-details-marker {display:none}
+  .model-options>summary::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-1px)}
+  .model-options[open]>summary::after {transform:rotate(225deg) translateY(-1px)}
+  .model-options-body {position:absolute;z-index:4;right:0;top:calc(100% + 5px);width:190px;padding:6px;display:grid;gap:3px;max-height:min(260px,45dvh);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 5px 22px #352e2426}
+  .model-options-body>.cl-btn {width:100%;justify-content:flex-start}
+  .model-presets {display:flex;gap:2px;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px}
+  .model-presets .cl-btn {flex:1}
+  .model-stage,.cl-stage {position:relative;overflow:hidden;width:100%;height:100%;min-height:0;touch-action:none}
+  .model-stage canvas {display:block;width:100%;height:100%;touch-action:none}
+  .inline-preview .model-stage canvas:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
+  .model-loading {position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--muted);pointer-events:none}
+  .model-status {position:absolute;z-index:1;bottom:5px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;padding:4px 8px;border-radius:5px;background:var(--surface);color:var(--muted);font-size:12px;text-align:center}
+  .model-status:empty {display:none}
+  .cl-stage {display:grid;place-items:center;perspective:850px;cursor:grab;user-select:none}
+  .preview-fallback-mode {font-size:13px;font-weight:600;color:var(--muted);margin-right:auto}
+  .inline-preview .cl-angle {gap:4px;margin:0;padding-inline:6px;font-size:12px;color:var(--muted)}
+  .inline-preview .cl-angle input {width:clamp(44px,9vw,98px);height:32px;accent-color:var(--accent)}
+  .inline-preview .cl-angle output {width:3em;text-align:right;font-variant-numeric:tabular-nums}
+  @media (pointer:coarse) {
+    .inline-preview :is(.cl-btn,.model-options>summary) {min-width:44px;min-height:44px}
+    .inline-preview .model-zoom .cl-btn {min-width:44px}
+    .inline-preview .cl-angle input {height:44px}
+  }
   .cl-stage::before{content:'';position:absolute;width:29%;height:2.5%;bottom:3.1%;background:#6a62512e;border-radius:50%;filter:blur(4px);pointer-events:none}
   .cl-stage:active{cursor:grabbing}.cl-model{height:85%;position:relative;transform-style:preserve-3d;pointer-events:none}
   .cl-model img.cl-back{max-width:none;position:absolute;display:block;backface-visibility:hidden;user-select:none}
@@ -6154,35 +6221,29 @@ window.CaseAccessoryMeshes = (T,state) => {
   .cl-screen::before{content:'';position:absolute;top:3.1%;left:36%;width:28%;height:3.4%;border-radius:50px;background:radial-gradient(circle at 84% 52%,#202c39 0 6%,#050607 9%);box-shadow:0 0 0 1px #202326}
   .cl-screen::after{content:'';position:absolute;bottom:2%;left:34%;height:2px;width:32%;border-radius:5px;background:#555956}
   .cl-edge{left:0;top:0;transform-origin:0 0}.cl-edge-key{position:absolute;left:17%;width:66%;border-radius:3px;background:linear-gradient(90deg,#7a7b73,#dad9cc,#827f72);box-shadow:0 1px 1px #45463f}
-  .cl-angle {display:flex; align-items:center; gap:10px; margin:12px 0; color:var(--muted); font-size:12px}
-  .cl-angle input {flex:1; min-width:60px; accent-color:var(--accent)}
-  .cl-angle output {min-width:30px; text-align:right; font-variant-numeric:tabular-nums}
   @media (max-width:600px) {
-    dialog.cl-modal,dialog.cl-modal.cl-wide,dialog.cl-modal.model-modal {
+    dialog.cl-modal,dialog.cl-modal.cl-wide {
       width:calc(100% - 20px);
       max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
     }
     .cl-main {padding:14px}
     .cl-modal .cl-head {padding:6px 10px 6px 14px}
     .cl-modal .cl-btn {min-height:44px}
-    .cl-modal .cl-close,.model-modal .model-zoom .cl-btn {min-width:44px}
+    .cl-modal .cl-close {min-width:44px}
     .cl-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); gap:8px}
     .cl-thumb {height:120px}
     .cl-thumb img {height:106px}
     .cl-cardtools {gap:0; padding:2px}
     .cl-cardtools .cl-btn {min-width:44px; flex:1 0 auto; padding:4px; font-size:12px}
     .cl-form input {font-size:16px}
-    .model-top {inset:8px 8px auto}
-    .model-stage {height:clamp(230px,48dvh,435px)}
     .cl-modal .cl-option {padding:12px 4px; gap:10px}
   }
   @media (max-height:500px) {
     dialog.cl-modal {max-height:calc(100dvh - 12px)}
-    .cl-stage,.model-stage {height:55dvh; min-height:160px}
   }
   @media (prefers-reduced-motion:reduce) { .cl-modal .cl-btn {transition:none} }
   `;
-  const create = ({engine,getTitle,setTitle,notify=()=>{},onLoad=()=>{},onSaveState=()=>{}}) => {
+  const create = ({engine,getTitle,setTitle,notify=()=>{},onLoad=()=>{},onSaveState=()=>{},isReadOnly=()=>false}) => {
     if(!document.getElementById('case-library-css')) {
       const sheet=el('style');sheet.id='case-library-css';sheet.textContent=style;document.head.append(sheet);
     }
@@ -6293,7 +6354,7 @@ window.CaseAccessoryMeshes = (T,state) => {
       try {parsed=JSON.parse(await file.text());}
       catch {throw new Error('无法读取文件，请选择导出的 JSON 草稿');}
       if(parsed?.format!=='caseatelier' || parsed.version!==1) throw new Error('此文件不是可识别的可编辑草稿');
-      if(dialogRef!==dialog || !dialog.open)return;
+      if(isReadOnly() || dialogRef!==dialog || !dialog.open)return;
       const state=validate(parsed.state);
       await load(state,titleOf(parsed.title),null);if(dialogRef===dialog)close();notify('已导入草稿，可以继续编辑');
     };
@@ -6337,6 +6398,7 @@ window.CaseAccessoryMeshes = (T,state) => {
       actions.append(btn('保留草稿',drafts),confirm);main.append(actions);
     };
     const drafts=async()=>{
+      if(isReadOnly())return;
       const {dialog,main,status}=modal('草稿箱',true);
       const bar=el('div','cl-bar'),count=el('p','cl-muted','正在读取…');
       bar.append(count,btn('导入草稿',importer(main,status)));main.append(bar);
@@ -6375,19 +6437,32 @@ window.CaseAccessoryMeshes = (T,state) => {
         }
       }catch(err){count.textContent='';status.textContent='暂时无法读取本地草稿，请检查浏览器存储权限';}
     };
-    const basicPreview=async(reason='未能启用 WebGL。')=>{
-      const {main,status,dialog}=modal('兼容预览',true);
-      main.append(el('p','cl-muted',reason+' 当前使用可旋转的成品效果图。'));
+    function previewOptions(toolbar,signal){
+      const menu=el('details','model-options'),summary=el('summary','','视图选项'),body=el('div','model-options-body');
+      menu.append(summary,body);toolbar.append(menu);
+      document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;},{signal});
+      menu.addEventListener('keydown',e=>{
+        if(e.key!=='Escape'||!menu.open)return;
+        e.preventDefault();e.stopPropagation();menu.open=false;summary.focus();
+      });
+      body.addEventListener('click',e=>{if(e.target.closest('button')){menu.open=false;summary.focus({preventScroll:true});}});
+      return body;
+    }
+    async function basicPreview(main,signal,reason){
+      const toolbar=el('div','model-top'),label=el('span','preview-fallback-mode','兼容预览');
+      label.title=reason+' 当前使用可旋转的成品效果图。';
+      toolbar.append(label);main.append(toolbar);
+      const status=el('p','model-status');status.setAttribute('role','status');
       const stage=el('div','cl-stage'),model=el('div','cl-model'),img=el('img','cl-back');img.alt='包含机身、壳边和镜头开孔的成品背面效果';img.draggable=false;
       const state=engine.getState();
       const {w:logicalWidth,h:logicalHeight,x:inset,r:cornerRadius,sideButtons}=engine.getModelMetrics(state);
       const rim=/^#[\da-f]{6}$/i.test(state.rim||'')?state.rim.slice(1).match(/../g).map(n=>parseInt(n,16)):null;
       model.style.aspectRatio=logicalWidth+'/'+logicalHeight;
       const front=el('div','cl-front');front.setAttribute('aria-hidden','true');front.append(el('div','cl-screen'));
-      const loading=el('span','cl-muted','正在生成效果图…');stage.append(loading);main.append(stage);
+      const loading=el('span','cl-muted','正在生成效果图…');stage.append(loading);stage.setAttribute('aria-label',label.title);main.append(stage,status);
       const control=el('label','cl-angle');control.append(el('span','','旋转角度'));
       const range=el('input');range.type='range';range.min='0';range.max='360';range.step='1';range.value='0';range.setAttribute('aria-label','成品旋转角度');
-      const angle=el('output','','0°');control.append(range,angle);main.append(control);
+      const angle=el('output','','0°');control.append(range,angle);toolbar.append(control);
       let yaw=0,frame=0,start=null,lastFrame=0,observer=null;
       const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
       const rotate=n=>{
@@ -6398,19 +6473,19 @@ window.CaseAccessoryMeshes = (T,state) => {
       turn.setAttribute('aria-pressed','false');
       const stop=()=>{cancelAnimationFrame(frame);frame=0;turn.textContent='自动旋转';turn.setAttribute('aria-pressed','false');};
       function tickFrame(time){
-        if(!dialog.isConnected || !dialog.open || document.hidden || reduce.matches){stop();return;}
+        if(signal.aborted || document.hidden || reduce.matches){stop();return;}
         if(lastFrame)rotate(yaw+Math.min(100,time-lastFrame)*.026);
         lastFrame=time;frame=requestAnimationFrame(tickFrame);
       }
       const syncMotion=()=>{if(reduce.matches)stop();turn.disabled=reduce.matches;turn.title=reduce.matches?'已启用减少动态效果，可手动旋转':'';};
       syncMotion();reduce.addEventListener('change',syncMotion);
       const onHide=()=>{if(document.hidden)stop();};document.addEventListener('visibilitychange',onHide);
-      dialog.addEventListener('close',()=>{stop();observer?.disconnect();reduce.removeEventListener('change',syncMotion);document.removeEventListener('visibilitychange',onHide);},{once:true});
+      signal.addEventListener('abort',()=>{stop();observer?.disconnect();reduce.removeEventListener('change',syncMotion);document.removeEventListener('visibilitychange',onHide);},{once:true});
       range.addEventListener('input',()=>{stop();rotate(Number(range.value));});
       stage.addEventListener('pointerdown',e=>{if(start)return;stop();start={x:e.clientX,angle:yaw,id:e.pointerId};stage.setPointerCapture(e.pointerId);});
       stage.addEventListener('pointermove',e=>{if(start?.id===e.pointerId)rotate(start.angle+(e.clientX-start.x)*.85);});
       stage.addEventListener('lostpointercapture',()=>{start=null;});
-      const actions=el('div','cl-actions');actions.append(turn,btn('回到背面',()=>{stop();rotate(0);}),btn('导出作品',exportDialog,'cl-primary'));main.append(actions);
+      const actions=previewOptions(toolbar,signal);actions.append(turn,btn('回到背面',()=>{stop();rotate(0);}),btn('导出作品',exportDialog));
       function buildSides() {
         const w=model.clientWidth,h=model.clientHeight;
         if(!w || !h)return;
@@ -6453,22 +6528,40 @@ window.CaseAccessoryMeshes = (T,state) => {
         model.replaceChildren(...edges,img,front);
       }
       try{
-        const src=await engine.exportPNG('mock');if(dialogRef!==dialog || !dialog.open)return;
-        img.src=src;await img.decode();if(dialogRef!==dialog || !dialog.open)return;
+        const src=await engine.exportPNG('mock');if(signal.aborted)return;
+        img.src=src;await img.decode();if(signal.aborted)return;
         stage.replaceChildren(model);buildSides();observer=new ResizeObserver(buildSides);observer.observe(model);
-      }catch(err){status.textContent='未能生成效果图，请返回编辑后重试';loading.remove();}
-    };
-    const preview=async()=>{
-      if(!window.Case3D?.create)return basicPreview('三维模块未载入。');
-      const {main,status,dialog}=modal('3D 成品预览',true);
-      dialog.classList.add('model-modal');
-      const state=engine.getState(),caption=el('div','model-caption');
-      const name=el('strong','',titleOf(getTitle()));
-      const modelName='iPhone '+state.series+(state.variant==='数字版'?'':' '+state.variant);
-      caption.append(name,el('span','',modelName));main.append(caption);
+      }catch{if(!signal.aborted){status.textContent='未能生成效果图，请返回 2D 后重试';loading.remove();}}
+    }
+    function preview(host){
+      // A standalone library consumer can still open a preview without providing a workbench.
+      if(!host){
+        const sheet=modal('3D 成品预览',true);
+        const surface=el('div','preview-dialog-host');
+        sheet.main.append(surface);
+        const release=preview(surface);
+        sheet.dialog.addEventListener('close',release,{once:true});
+        return ()=>{if(sheet.dialog.open)sheet.dialog.close();};
+      }
+      const main=el('div','inline-preview');
+      const lifetime=new AbortController(),webgl=new AbortController();
+      host.replaceChildren(main);
+      const fallback=reason=>{
+        if(webgl.signal.aborted)return;
+        webgl.abort();
+        main.replaceChildren();basicPreview(main,lifetime.signal,reason);
+      };
+      if(window.Case3D?.create)renderModel(main,webgl.signal,fallback);
+      else fallback('三维模块未载入。');
+      return ()=>{
+        webgl.abort();lifetime.abort();main.remove();
+      };
+    }
+    async function renderModel(main,signal,fallback){
+      const status=el('p','model-status');status.setAttribute('role','status');
       const top=el('div','model-top'),modes=el('div','model-modes');top.append(modes);
       modes.setAttribute('role','group');modes.setAttribute('aria-label','装配状态');
-      let view,alive=true,installed=true,spinning=false,busy=false;
+      let view,installed=true,spinning=false,busy=false;
       const controls=[];
       const control=(text,fn,cls='')=>{const b=btn(text,fn,cls);b.disabled=true;controls.push(b);return b;};
       const changeInstalled=value=>{
@@ -6478,8 +6571,8 @@ window.CaseAccessoryMeshes = (T,state) => {
       modes.append(fitted,empty);fitted.setAttribute('aria-pressed','true');empty.setAttribute('aria-pressed','false');
       const stage=el('div','model-stage');stage.setAttribute('aria-label','三维模型，拖动旋转，滚轮或双指缩放');
       const loading=el('div','model-loading','正在生成三维模型…');loading.setAttribute('role','status');stage.append(loading);
-      const frame=el('div','model-frame');frame.append(stage,top);main.append(frame);
-      const lower=el('div','model-viewbar'),actions=el('div','model-actions'),views=el('div','model-presets');
+      main.append(top,stage,status);
+      const views=el('div','model-presets');
       const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
       const spin=control('自动旋转',()=>setSpin(!spinning));
       const setSpin=value=>{
@@ -6492,37 +6585,34 @@ window.CaseAccessoryMeshes = (T,state) => {
       sizes.append(less,more);top.append(sizes);
       views.setAttribute('role','group');views.setAttribute('aria-label','模型视角');
       views.append(control('背面',()=>viewAt(0,0)),control('侧面',()=>viewAt(86,5)),control('正面',()=>viewAt(180,0)));
-      lower.append(views,reset);main.append(lower);
-      const helper=el('p','model-help','拖动旋转，滚轮或双指缩放。按住 Shift 拖动或双指移动可平移。模型仅供设计预览。');main.append(helper);
+      const actions=previewOptions(top,signal);actions.append(views,reset);
       const exportModel=control('下载 3D 模型',async()=>{
         if(!view||busy)return;busy=true;exportModel.disabled=true;exportModel.textContent='正在导出…';
         try{
           const currentMode=installed?'装机':'空壳',blob=await view.exportGLB();
-          if(!alive || !dialog.open)return;
+          if(signal.aborted)return;
           const url=URL.createObjectURL(blob);
           download(url,fileName(getTitle())+'-'+currentMode+'.glb');setTimeout(()=>URL.revokeObjectURL(url),60000);
           status.textContent='已准备好 GLB 模型文件。';
-        }catch{if(alive)status.textContent='模型导出失败，请重试。';}
-        finally{busy=false;if(alive){exportModel.disabled=false;exportModel.textContent='下载 3D 模型';}}
+        }catch{if(!signal.aborted)status.textContent='模型导出失败，请重试。';}
+        finally{busy=false;if(!signal.aborted){exportModel.disabled=false;exportModel.textContent='下载 3D 模型';}}
       },'cl-primary');
-      actions.append(spin,exportModel);main.append(actions);
+      actions.append(spin,exportModel);
       const stopMotion=()=>{if(spinning)setSpin(false);};
       const mediaChanged=()=>{if(reduced.matches)stopMotion();if(view)spin.disabled=reduced.matches;};
       stage.addEventListener('pointerdown',stopMotion,true);stage.addEventListener('keydown',stopMotion,true);reduced.addEventListener('change',mediaChanged);
-      const dispose=()=>{if(!alive)return;alive=false;reduced.removeEventListener('change',mediaChanged);view?.dispose();};
-      dialog.addEventListener('close',dispose,{once:true});
+      signal.addEventListener('abort',()=>{reduced.removeEventListener('change',mediaChanged);view?.dispose();},{once:true});
       try{
-        const built=await window.Case3D.create(stage,engine,{onUnavailable:()=>{if(alive && dialogRef===dialog && dialog.open){dispose();basicPreview('WebGL 上下文已中断。');}}});
-        if(!alive||dialogRef!==dialog||!dialog.open){built.dispose();return;}
+        await new Promise(requestAnimationFrame);
+        if(signal.aborted)return;
+        const built=await window.Case3D.create(stage,engine,{onUnavailable:()=>fallback('WebGL 上下文已中断。')});
+        if(signal.aborted){built.dispose();return;}
         view=built;loading.remove();stage.dataset.ready='true';
         controls.forEach(b=>b.disabled=false);mediaChanged();setSpin(false);
       }catch(error){
-        if(alive && dialogRef===dialog && dialog.open){
-          dispose();
-          return basicPreview(/WebGL/i.test(error?.message)?'未能启用 WebGL。':'三维模型载入失败。');
-        }
+        fallback(/WebGL/i.test(error?.message)?'未能启用 WebGL。':'三维模型载入失败。');
       }
-    };
+    }
     const exportDialog=()=>{
       const {main,status}=modal('导出作品');const options=el('div','cl-options');main.append(options);
       const option=(name,format,detail,action)=>{
@@ -6550,7 +6640,9 @@ window.CaseAccessoryMeshes = (T,state) => {
         if(blob.size>MAX_FILE)throw new Error('草稿超过 72 MB，请缩小照片后再试');
         const url=URL.createObjectURL(blob);download(url,fileName(getTitle())+'.case.json');setTimeout(()=>URL.revokeObjectURL(url),60000);
       });
-      const actions=el('div','cl-actions');actions.append(btn('导入可编辑草稿',importer(main,status)));main.append(actions);
+      if(!isReadOnly()){
+        const actions=el('div','cl-actions');actions.append(btn('导入可编辑草稿',importer(main,status)));main.append(actions);
+      }
     };
     return {modal,save,drafts,preview,exportDialog,autosave,restore,newProject};
   };
@@ -6610,12 +6702,15 @@ window.CaseAccessoryMeshes = (T,state) => {
  const compact=matchMedia('(max-width:1000px)'),wideMenu=matchMedia('(min-width:1061px)');
  const menu=$('#fileMenu'),gallery=$('#inspirations');
  let panelOpener,galleryOpener;
+ let previewMode=false,disposePreview=null,restorePanel=false;
+ let artboardScroll={left:0,top:0};
+ const board=$('#editorStage'),previewStage=$('#previewStage');
  function showPanel(open,opener){
   if(opener)panelOpener=opener;
   document.body.classList.toggle('panel-open',open);
   const visible=!compact.matches||open;
-  $('#inspector').inert=!visible;
-  $('#inspectorToggle').setAttribute('aria-expanded',String(visible));
+  $('#inspector').inert=previewMode||!visible;
+  $('#inspectorToggle').setAttribute('aria-expanded',String(!previewMode&&visible));
   $('#closeInspector').setAttribute('aria-expanded',String(visible));
  }
  function closePanel(){
@@ -6634,8 +6729,9 @@ window.CaseAccessoryMeshes = (T,state) => {
   }else if(!menu.contains(e.target))menu.open=false;
  },true);
  document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+  if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
   if(menu.open&&!wideMenu.matches){menu.open=false;menu.querySelector('summary').focus();e.preventDefault();}
+  else if(previewMode){setPreviewMode(false);$('#mode2d').focus({preventScroll:true});e.preventDefault();}
   else if(compact.matches&&document.body.classList.contains('panel-open')){closePanel();e.preventDefault();}
  });
  function switchTab(next,opener){
@@ -6813,7 +6909,7 @@ window.CaseAccessoryMeshes = (T,state) => {
    const active=b.dataset.rail===engine.tool||(b.dataset.rail==='pen'&&['pencil','marker'].includes(engine.tool));
    b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
   });
-  $('#undo').disabled=!engine.canUndo;$('#redo').disabled=!engine.canRedo;
+  $('#undo').disabled=previewMode||!engine.canUndo;$('#redo').disabled=previewMode||!engine.canRedo;
   if(gallery.open)markGallery();
  }
  options.addEventListener('pointerdown',e=>{if(e.target.matches('input[type=range]'))heldRange=true;});
@@ -6835,6 +6931,39 @@ window.CaseAccessoryMeshes = (T,state) => {
    board.scrollTop=board.scrollHeight*ry-board.clientHeight/2;
   }
  }
+ function setPreviewMode(enabled){
+  if(enabled===previewMode)return;
+  if(enabled){
+   restorePanel=document.body.classList.contains('panel-open');
+   artboardScroll={left:board.scrollLeft,top:board.scrollTop};
+   pendingUpload=null;
+   canvasTap=null;
+  }else{
+   disposePreview?.();
+   disposePreview=null;
+  }
+  engine.setEditingEnabled(!enabled);
+  previewMode=enabled;
+  document.body.classList.toggle('preview-mode',enabled);
+  title.readOnly=enabled;
+  $('.tool-nav').inert=enabled;
+  for(const b of $$('.tool-nav button,[data-rail],#blank,#drafts,#upload'))b.disabled=enabled;
+  board.hidden=enabled;
+  previewStage.hidden=!enabled;
+  $('#modeNotice').hidden=!enabled;
+  $('.zoom').hidden=enabled;
+  $('#inspectorToggle').hidden=enabled;
+  $('#mode2d').setAttribute('aria-pressed',String(!enabled));
+  $('#preview').setAttribute('aria-pressed',String(enabled));
+  showPanel(!enabled&&restorePanel&&compact.matches);
+  refresh();
+  if(enabled){
+   disposePreview=lib.preview(previewStage);
+  }else{
+   engine.render();
+   board.scrollTo(artboardScroll.left,artboardScroll.top);
+  }
+ }
  function dialog(heading,content,ok,action){
   const opener=document.activeElement,box=document.createElement('dialog');
   box.className='guide-dialog';box.setAttribute('aria-label',heading);
@@ -6847,7 +6976,10 @@ window.CaseAccessoryMeshes = (T,state) => {
   return box;
  }
  function applyTemplate(t){const s=state(),custom=s.layers.filter(l=>!l.templateId);const changingShell=!!t.layers||!!s.archiveTemplateId||s.layers.some(l=>CaseArchive.get(l.templateId));engine.patch({...(changingShell?styledCase(t):{}),layers:[...designLayers(t),...custom]});engine.select(null);if(!custom.length)setName(t.name);lib.autosave();notify('已应用「'+t.name+'」');}
- document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const {tab:next,rail,act,val,template,layer}=b.dataset;
+ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='mode2d'||b.id==='preview'){setPreviewMode(b.id==='preview');return;}
+  if(previewMode&&!['guide','save','export'].includes(b.id))return;
+  const {tab:next,rail,act,val,template,layer}=b.dataset;
   if(next){switchTab(next,b);return;}if(rail){rail==='select'?(engine.setTool('select'),refresh()):chooseBrush(rail==='pen'&&!['pen','marker','pencil'].includes(brushKind)?'pen':rail==='pen'?brushKind:rail);return;}
   if(b.dataset.collection){collection=b.dataset.collection;drawGallery();$('#collections .on').focus({preventScroll:true});return;}
   if(template){applyTemplate(allTemplates.find(x=>x.id===template));gallery.close();return;}if(layer){engine.setTool('select');engine.select(layer);return;}
@@ -6875,20 +7007,20 @@ window.CaseAccessoryMeshes = (T,state) => {
    case 'inspectorToggle':if(document.body.classList.contains('panel-open'))closePanel();else showPanel(true,b);break;
    case 'closeInspector':closePanel();break;
    case 'undo':engine.undo();break;case 'redo':engine.redo();break;case 'zoomOut':setZoom(zoom-15);break;case 'zoomIn':setZoom(zoom+15);break;case 'zoomValue':setZoom(100);break;
-   case 'save':lib.save();break;case 'drafts':lib.drafts();break;case 'preview':lib.preview();break;case 'export':lib.exportDialog();break;
+   case 'save':lib.save();break;case 'drafts':lib.drafts();break;case 'export':lib.exportDialog();break;
    case 'blank':{const reset=()=>{const s=state();lib.newProject();setName('未命名设计');engine.setState({...newState(),series:s.series,variant:s.variant});switchTab('case');lib.autosave();};if(state().layers.length)dialog('新建空白设计','<p>新画布会替换当前编辑内容。喜欢这一版，可以先存到草稿箱。</p>','新建',reset);else reset();break;}
-   case 'guide':dialog('操作指南','<p>选好机型和壳底，点「照片」上传图片，或用画笔、贴纸和文字开始设计。点击素材可拖动位置，拖动角点可缩放。</p><p>在「形状」中选中图形，点「用照片填充这个形状」即可做成相框。点「3D 预览」可拖动旋转、双指缩放，切换装机或空壳，查看开孔和配件厚度。</p><p>草稿保存在当前浏览器。要换设备，可在「导出」中下载可编辑草稿，再从草稿箱导入。</p><p>机型为设计示意，实际印制前请用对应壳厂的尺寸和开孔图复核。</p>','知道了');break;}
+   case 'guide':dialog('操作指南','<p>选好机型和壳底，点「照片」上传图片，或用画笔、贴纸和文字开始设计。点击素材可拖动位置，拖动角点可缩放。</p><p>在「形状」中选中图形，点「用照片填充这个形状」即可做成相框。在画布底部点「3D」可旋转、缩放模型，切换装机或空壳；点「2D」返回编辑。</p><p>草稿保存在当前浏览器。要换设备，可在「导出」中下载可编辑草稿，再从草稿箱导入。</p><p>机型为设计示意，实际印制前请用对应壳厂的尺寸和开孔图复核。</p>','知道了');break;}
  });
- options.addEventListener('input',e=>{const v=e.target;if(v.id==='textInput'){textValue=v.value;if(sel()?.type!=='text')unsentText=textValue;}if(v.dataset.range){v.nextElementSibling.textContent=v.value+(v.dataset.unit||'');v.style.setProperty('--progress',((+v.value-v.min)/(v.max-v.min)*100)+'%');}});
- options.addEventListener('change',e=>{const t=e.target,v=t.value,l=sel();switch(t.id){case 'series':case 'variant':engine.patch({[t.id]:v});break;case 'baseCustom':case 'bodyCustom':engine.patch({[t.id==='baseCustom'?'base':'body']:v});break;case 'stickerCategory':stickerCategory=v;refresh();break;case 'shapeFill':shapeColor=v;if(l?.type==='shape')engine.updateSelected({fill:v});break;case 'shapeStroke':strokeColor=v;if(l?.type==='shape')engine.updateSelected({stroke:v});break;case 'font':font=v;if(l?.type==='text')engine.updateSelected({font});break;case 'wordColor':wordColor=v;if(l?.type==='text')engine.updateSelected({color:v});break;case 'brushColor':engine.brush.color=v;break;}
+ options.addEventListener('input',e=>{if(previewMode)return;const v=e.target;if(v.id==='textInput'){textValue=v.value;if(sel()?.type!=='text')unsentText=textValue;}if(v.dataset.range){v.nextElementSibling.textContent=v.value+(v.dataset.unit||'');v.style.setProperty('--progress',((+v.value-v.min)/(v.max-v.min)*100)+'%');}});
+ options.addEventListener('change',e=>{if(previewMode)return;const t=e.target,v=t.value,l=sel();switch(t.id){case 'series':case 'variant':engine.patch({[t.id]:v});break;case 'baseCustom':case 'bodyCustom':engine.patch({[t.id==='baseCustom'?'base':'body']:v});break;case 'stickerCategory':stickerCategory=v;refresh();break;case 'shapeFill':shapeColor=v;if(l?.type==='shape')engine.updateSelected({fill:v});break;case 'shapeStroke':strokeColor=v;if(l?.type==='shape')engine.updateSelected({stroke:v});break;case 'font':font=v;if(l?.type==='text')engine.updateSelected({font});break;case 'wordColor':wordColor=v;if(l?.type==='text')engine.updateSelected({color:v});break;case 'brushColor':engine.brush.color=v;break;}
   const r=t.dataset.range,n=Number(v);if(!r)return;if(r==='wordSize'){lettering.size=n;if(l?.type==='text')engine.updateSelected({size:n});return;}if(r==='brushSize'||r==='brushAlpha'){engine.brush[r==='brushSize'?'size':'opacity']=r==='brushSize'?n:n/100;return;}if(!l)return;if(r==='width'){engine.updateSelected(l.type==='text'?{size:n}:{w:n,h:Math.max(1,l.h*n/l.w)});}else if(r==='rotation'){engine.updateSelected({rotation:n});}else{engine.updateSelected({[r]:n/100});}
  });
  async function raster(file){if(file.size>40*1024*1024)throw Error('图片较大，请选择 40 MB 以内的图片');const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const long=Math.max(im.naturalWidth,im.naturalHeight),ratio=Math.min(1,1900/long);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return {src:c.toDataURL('image/webp',.91),ratio:c.width/c.height};}finally{URL.revokeObjectURL(url);}}
- $('#upload').onchange=async e=>{const file=e.target.files?.[0],request=pendingUpload;if(!file||!request)return;try{const img=await raster(file),l=state().layers.find(x=>x.id===request.target);if(request.kind==='fill'&&l?.type==='shape'){engine.select(l.id);engine.updateSelected({type:'image',name:file.name,src:img.src,mask:l.shape==='square'?'rect':l.shape,cropX:0,cropY:0,cropZoom:1});tab='photo';photoMask=l.shape==='square'?'rect':l.shape;refresh();}else{const isCover=request.kind==='photo'&&request.mode==='cover',mask=request.kind==='shape'?'rect':request.mask;let w=img.ratio>1?132:Math.max(28,132*img.ratio),h=img.ratio>1?Math.max(28,132/img.ratio):132;if(mask!=='rect')w=h=120;engine.addLayer({type:'image',name:file.name,src:img.src,mask:isCover?'rect':mask,w:isCover?300:w,h:isCover?610:h,x:150,y:isCover?305:330});}notify('图片已放到壳上');}catch(err){notify(err.message.includes('40 MB')?err.message:'图片未能读取，请试试 JPG、PNG 或 WebP。');}};
+ $('#upload').onchange=async e=>{const file=e.target.files?.[0],request=pendingUpload;if(previewMode||!file||!request)return;try{const img=await raster(file);if(previewMode||request!==pendingUpload)return;const l=state().layers.find(x=>x.id===request.target);if(request.kind==='fill'&&l?.type==='shape'){engine.select(l.id);engine.updateSelected({type:'image',name:file.name,src:img.src,mask:l.shape==='square'?'rect':l.shape,cropX:0,cropY:0,cropZoom:1});tab='photo';photoMask=l.shape==='square'?'rect':l.shape;refresh();}else{const isCover=request.kind==='photo'&&request.mode==='cover',mask=request.kind==='shape'?'rect':request.mask;let w=img.ratio>1?132:Math.max(28,132*img.ratio),h=img.ratio>1?Math.max(28,132/img.ratio):132;if(mask!=='rect')w=h=120;engine.addLayer({type:'image',name:file.name,src:img.src,mask:isCover?'rect':mask,w:isCover?300:w,h:isCover?610:h,x:150,y:isCover?305:330});}notify('图片已放到壳上');}catch(err){if(previewMode||request!==pendingUpload)return;notify(err.message.includes('40 MB')?err.message:'图片未能读取，请试试 JPG、PNG 或 WebP。');}};
  // Selecting an object may resize the compact canvas. Wait until a tap finishes before opening its panel.
  let canvasTap=null;
  $('#phone').addEventListener('pointerdown',e=>{
-  if(!e.isPrimary){canvasTap=null;return;}
+  if(previewMode||!e.isPrimary){canvasTap=null;return;}
   canvasTap=engine.tool==='select'?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
  });
  $('#phone').addEventListener('pointermove',e=>{
@@ -6897,19 +7029,38 @@ window.CaseAccessoryMeshes = (T,state) => {
  $('#phone').addEventListener('pointercancel',()=>{canvasTap=null;});
  $('#phone').addEventListener('pointerup',e=>{
   const tap=canvasTap;canvasTap=null;
-  if(!tap||tap.id!==e.pointerId||!sel())return;
+  if(previewMode||!tap||tap.id!==e.pointerId||!sel())return;
   switchTab(sel().type==='text'?'text':'layers',$('#layersTool'));
  });
  $('#phone').addEventListener('dblclick',()=>{
-  const l=sel();if(l?.type!=='image'||l.templateId)return;
+  const l=sel();if(previewMode||l?.type!=='image'||l.templateId)return;
   switchTab('photo',$('#tab-photo'));
   const details=options.querySelector('.crop-details');if(details)details.open=true;
   options.querySelector('[data-range="cropZoom"]')?.focus();
  });
  title.addEventListener('input',()=>{fitName();lib?.autosave();});
  title.addEventListener('change',()=>setName(getName()));
- document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target?.matches('input,select,textarea,[contenteditable]'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&['s','z','y'].includes(k)){e.preventDefault();if(k==='s')lib.save();else if(k==='y'||e.shiftKey)engine.redo();else engine.undo();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;if(k==='delete'||k==='backspace'){if(sel()){e.preventDefault();engine.removeSelected();}}if(k==='v'){engine.setTool('select');refresh();}if(k==='b')chooseBrush('pen');if(k==='e')chooseBrush('eraser');if(k==='l')chooseBrush('ruler');});
- lib=CaseLibrary.create({engine,getTitle:getName,setTitle:setName,notify,onSaveState(status){
+ document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||document.querySelector('dialog[open]')||e.target?.matches('input,select,textarea,[contenteditable]'))return;
+  const k=e.key.toLowerCase();
+  if((e.metaKey||e.ctrlKey)&&['s','z','y'].includes(k)){
+   e.preventDefault();
+   if(k==='s')lib.save();
+   else if(!previewMode){
+    if(k==='y'||e.shiftKey)engine.redo();else engine.undo();
+   }
+   return;
+  }
+  if(previewMode||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(k==='delete'||k==='backspace'){
+   if(sel()){e.preventDefault();engine.removeSelected();}
+  }
+  if(k==='v'){engine.setTool('select');refresh();}
+  if(k==='b')chooseBrush('pen');
+  if(k==='e')chooseBrush('eraser');
+  if(k==='l')chooseBrush('ruler');
+ });
+ lib=CaseLibrary.create({engine,isReadOnly:()=>previewMode,getTitle:getName,setTitle:setName,notify,onSaveState(status){
   const statusNode=$('#saveState');
   const labels={saving:'保存中…',saved:'已保存到本机',error:'保存失败'};
   statusNode.dataset.state=status;statusNode.textContent=labels[status]||'正在读取…';

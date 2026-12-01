@@ -1,6 +1,6 @@
 # 壳作 · Case Studio
 
-在手机或电脑上设计一只 iPhone 手机壳。可以选透明或彩色壳底，把照片填进爱心、星形和拍立得相框，也可以叠加贴纸、文字和手绘笔迹。在 3D 预览中旋转壳体、切换装机或空壳，查看镜头开孔、指环和支架。
+在手机或电脑上设计一只 iPhone 手机壳。可以选透明或彩色壳底，把照片填进爱心、星形和拍立得相框，也可以叠加贴纸、文字和手绘笔迹。点画布底部工具栏右侧的「3D」，可在只读预览中旋转壳体、切换装机或空壳，查看镜头开孔、指环和支架。点「2D」返回当前作品继续编辑。
 
 [打开在线设计器](https://works.sugarv.mom/case-studio/) · [下载离线网页版和 GLB 模型](https://github.com/SugarVei/case-studio/releases/latest)
 
@@ -35,7 +35,7 @@ python src/serve.py 8437
 - `src/engine.js` 负责画布、图层、笔刷、撤销和镜头裁切。
 - `src/model3d.js` 和 `src/accessories3d.js` 负责壳体、镜头、配件、三维查看及 GLB 导出。
 - `src/post-*.js` 包含模板、可编辑图层和原图编号映射。
-- `src/library.js` 负责草稿箱、预览窗口和文件导入导出。
+- `src/library.js` 负责草稿箱、画布内的三维与兼容预览，以及文件导入导出。
 - `src/vendor-3d.js` 内嵌 Three.js 及相关组件，文件头保留第三方许可声明。
 
 编辑工具的设计灵感来自[「壳画」](https://bzsjhbw.xyz/projects/caseplay/)。

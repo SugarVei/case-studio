@@ -52,12 +52,15 @@
  const compact=matchMedia('(max-width:1000px)'),wideMenu=matchMedia('(min-width:1061px)');
  const menu=$('#fileMenu'),gallery=$('#inspirations');
  let panelOpener,galleryOpener;
+ let previewMode=false,disposePreview=null,restorePanel=false;
+ let artboardScroll={left:0,top:0};
+ const board=$('#editorStage'),previewStage=$('#previewStage');
  function showPanel(open,opener){
   if(opener)panelOpener=opener;
   document.body.classList.toggle('panel-open',open);
   const visible=!compact.matches||open;
-  $('#inspector').inert=!visible;
-  $('#inspectorToggle').setAttribute('aria-expanded',String(visible));
+  $('#inspector').inert=previewMode||!visible;
+  $('#inspectorToggle').setAttribute('aria-expanded',String(!previewMode&&visible));
   $('#closeInspector').setAttribute('aria-expanded',String(visible));
  }
  function closePanel(){
@@ -76,8 +79,9 @@
   }else if(!menu.contains(e.target))menu.open=false;
  },true);
  document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+  if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
   if(menu.open&&!wideMenu.matches){menu.open=false;menu.querySelector('summary').focus();e.preventDefault();}
+  else if(previewMode){setPreviewMode(false);$('#mode2d').focus({preventScroll:true});e.preventDefault();}
   else if(compact.matches&&document.body.classList.contains('panel-open')){closePanel();e.preventDefault();}
  });
  function switchTab(next,opener){
@@ -255,7 +259,7 @@
    const active=b.dataset.rail===engine.tool||(b.dataset.rail==='pen'&&['pencil','marker'].includes(engine.tool));
    b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
   });
-  $('#undo').disabled=!engine.canUndo;$('#redo').disabled=!engine.canRedo;
+  $('#undo').disabled=previewMode||!engine.canUndo;$('#redo').disabled=previewMode||!engine.canRedo;
   if(gallery.open)markGallery();
  }
  options.addEventListener('pointerdown',e=>{if(e.target.matches('input[type=range]'))heldRange=true;});
@@ -277,6 +281,39 @@
    board.scrollTop=board.scrollHeight*ry-board.clientHeight/2;
   }
  }
+ function setPreviewMode(enabled){
+  if(enabled===previewMode)return;
+  if(enabled){
+   restorePanel=document.body.classList.contains('panel-open');
+   artboardScroll={left:board.scrollLeft,top:board.scrollTop};
+   pendingUpload=null;
+   canvasTap=null;
+  }else{
+   disposePreview?.();
+   disposePreview=null;
+  }
+  engine.setEditingEnabled(!enabled);
+  previewMode=enabled;
+  document.body.classList.toggle('preview-mode',enabled);
+  title.readOnly=enabled;
+  $('.tool-nav').inert=enabled;
+  for(const b of $$('.tool-nav button,[data-rail],#blank,#drafts,#upload'))b.disabled=enabled;
+  board.hidden=enabled;
+  previewStage.hidden=!enabled;
+  $('#modeNotice').hidden=!enabled;
+  $('.zoom').hidden=enabled;
+  $('#inspectorToggle').hidden=enabled;
+  $('#mode2d').setAttribute('aria-pressed',String(!enabled));
+  $('#preview').setAttribute('aria-pressed',String(enabled));
+  showPanel(!enabled&&restorePanel&&compact.matches);
+  refresh();
+  if(enabled){
+   disposePreview=lib.preview(previewStage);
+  }else{
+   engine.render();
+   board.scrollTo(artboardScroll.left,artboardScroll.top);
+  }
+ }
  function dialog(heading,content,ok,action){
   const opener=document.activeElement,box=document.createElement('dialog');
   box.className='guide-dialog';box.setAttribute('aria-label',heading);
@@ -289,7 +326,10 @@
   return box;
  }
  function applyTemplate(t){const s=state(),custom=s.layers.filter(l=>!l.templateId);const changingShell=!!t.layers||!!s.archiveTemplateId||s.layers.some(l=>CaseArchive.get(l.templateId));engine.patch({...(changingShell?styledCase(t):{}),layers:[...designLayers(t),...custom]});engine.select(null);if(!custom.length)setName(t.name);lib.autosave();notify('已应用「'+t.name+'」');}
- document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const {tab:next,rail,act,val,template,layer}=b.dataset;
+ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='mode2d'||b.id==='preview'){setPreviewMode(b.id==='preview');return;}
+  if(previewMode&&!['guide','save','export'].includes(b.id))return;
+  const {tab:next,rail,act,val,template,layer}=b.dataset;
   if(next){switchTab(next,b);return;}if(rail){rail==='select'?(engine.setTool('select'),refresh()):chooseBrush(rail==='pen'&&!['pen','marker','pencil'].includes(brushKind)?'pen':rail==='pen'?brushKind:rail);return;}
   if(b.dataset.collection){collection=b.dataset.collection;drawGallery();$('#collections .on').focus({preventScroll:true});return;}
   if(template){applyTemplate(allTemplates.find(x=>x.id===template));gallery.close();return;}if(layer){engine.setTool('select');engine.select(layer);return;}
@@ -317,20 +357,20 @@
    case 'inspectorToggle':if(document.body.classList.contains('panel-open'))closePanel();else showPanel(true,b);break;
    case 'closeInspector':closePanel();break;
    case 'undo':engine.undo();break;case 'redo':engine.redo();break;case 'zoomOut':setZoom(zoom-15);break;case 'zoomIn':setZoom(zoom+15);break;case 'zoomValue':setZoom(100);break;
-   case 'save':lib.save();break;case 'drafts':lib.drafts();break;case 'preview':lib.preview();break;case 'export':lib.exportDialog();break;
+   case 'save':lib.save();break;case 'drafts':lib.drafts();break;case 'export':lib.exportDialog();break;
    case 'blank':{const reset=()=>{const s=state();lib.newProject();setName('未命名设计');engine.setState({...newState(),series:s.series,variant:s.variant});switchTab('case');lib.autosave();};if(state().layers.length)dialog('新建空白设计','<p>新画布会替换当前编辑内容。喜欢这一版，可以先存到草稿箱。</p>','新建',reset);else reset();break;}
-   case 'guide':dialog('操作指南','<p>选好机型和壳底，点「照片」上传图片，或用画笔、贴纸和文字开始设计。点击素材可拖动位置，拖动角点可缩放。</p><p>在「形状」中选中图形，点「用照片填充这个形状」即可做成相框。点「3D 预览」可拖动旋转、双指缩放，切换装机或空壳，查看开孔和配件厚度。</p><p>草稿保存在当前浏览器。要换设备，可在「导出」中下载可编辑草稿，再从草稿箱导入。</p><p>机型为设计示意，实际印制前请用对应壳厂的尺寸和开孔图复核。</p>','知道了');break;}
+   case 'guide':dialog('操作指南','<p>选好机型和壳底，点「照片」上传图片，或用画笔、贴纸和文字开始设计。点击素材可拖动位置，拖动角点可缩放。</p><p>在「形状」中选中图形，点「用照片填充这个形状」即可做成相框。在画布底部点「3D」可旋转、缩放模型，切换装机或空壳；点「2D」返回编辑。</p><p>草稿保存在当前浏览器。要换设备，可在「导出」中下载可编辑草稿，再从草稿箱导入。</p><p>机型为设计示意，实际印制前请用对应壳厂的尺寸和开孔图复核。</p>','知道了');break;}
  });
- options.addEventListener('input',e=>{const v=e.target;if(v.id==='textInput'){textValue=v.value;if(sel()?.type!=='text')unsentText=textValue;}if(v.dataset.range){v.nextElementSibling.textContent=v.value+(v.dataset.unit||'');v.style.setProperty('--progress',((+v.value-v.min)/(v.max-v.min)*100)+'%');}});
- options.addEventListener('change',e=>{const t=e.target,v=t.value,l=sel();switch(t.id){case 'series':case 'variant':engine.patch({[t.id]:v});break;case 'baseCustom':case 'bodyCustom':engine.patch({[t.id==='baseCustom'?'base':'body']:v});break;case 'stickerCategory':stickerCategory=v;refresh();break;case 'shapeFill':shapeColor=v;if(l?.type==='shape')engine.updateSelected({fill:v});break;case 'shapeStroke':strokeColor=v;if(l?.type==='shape')engine.updateSelected({stroke:v});break;case 'font':font=v;if(l?.type==='text')engine.updateSelected({font});break;case 'wordColor':wordColor=v;if(l?.type==='text')engine.updateSelected({color:v});break;case 'brushColor':engine.brush.color=v;break;}
+ options.addEventListener('input',e=>{if(previewMode)return;const v=e.target;if(v.id==='textInput'){textValue=v.value;if(sel()?.type!=='text')unsentText=textValue;}if(v.dataset.range){v.nextElementSibling.textContent=v.value+(v.dataset.unit||'');v.style.setProperty('--progress',((+v.value-v.min)/(v.max-v.min)*100)+'%');}});
+ options.addEventListener('change',e=>{if(previewMode)return;const t=e.target,v=t.value,l=sel();switch(t.id){case 'series':case 'variant':engine.patch({[t.id]:v});break;case 'baseCustom':case 'bodyCustom':engine.patch({[t.id==='baseCustom'?'base':'body']:v});break;case 'stickerCategory':stickerCategory=v;refresh();break;case 'shapeFill':shapeColor=v;if(l?.type==='shape')engine.updateSelected({fill:v});break;case 'shapeStroke':strokeColor=v;if(l?.type==='shape')engine.updateSelected({stroke:v});break;case 'font':font=v;if(l?.type==='text')engine.updateSelected({font});break;case 'wordColor':wordColor=v;if(l?.type==='text')engine.updateSelected({color:v});break;case 'brushColor':engine.brush.color=v;break;}
   const r=t.dataset.range,n=Number(v);if(!r)return;if(r==='wordSize'){lettering.size=n;if(l?.type==='text')engine.updateSelected({size:n});return;}if(r==='brushSize'||r==='brushAlpha'){engine.brush[r==='brushSize'?'size':'opacity']=r==='brushSize'?n:n/100;return;}if(!l)return;if(r==='width'){engine.updateSelected(l.type==='text'?{size:n}:{w:n,h:Math.max(1,l.h*n/l.w)});}else if(r==='rotation'){engine.updateSelected({rotation:n});}else{engine.updateSelected({[r]:n/100});}
  });
  async function raster(file){if(file.size>40*1024*1024)throw Error('图片较大，请选择 40 MB 以内的图片');const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const long=Math.max(im.naturalWidth,im.naturalHeight),ratio=Math.min(1,1900/long);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return {src:c.toDataURL('image/webp',.91),ratio:c.width/c.height};}finally{URL.revokeObjectURL(url);}}
- $('#upload').onchange=async e=>{const file=e.target.files?.[0],request=pendingUpload;if(!file||!request)return;try{const img=await raster(file),l=state().layers.find(x=>x.id===request.target);if(request.kind==='fill'&&l?.type==='shape'){engine.select(l.id);engine.updateSelected({type:'image',name:file.name,src:img.src,mask:l.shape==='square'?'rect':l.shape,cropX:0,cropY:0,cropZoom:1});tab='photo';photoMask=l.shape==='square'?'rect':l.shape;refresh();}else{const isCover=request.kind==='photo'&&request.mode==='cover',mask=request.kind==='shape'?'rect':request.mask;let w=img.ratio>1?132:Math.max(28,132*img.ratio),h=img.ratio>1?Math.max(28,132/img.ratio):132;if(mask!=='rect')w=h=120;engine.addLayer({type:'image',name:file.name,src:img.src,mask:isCover?'rect':mask,w:isCover?300:w,h:isCover?610:h,x:150,y:isCover?305:330});}notify('图片已放到壳上');}catch(err){notify(err.message.includes('40 MB')?err.message:'图片未能读取，请试试 JPG、PNG 或 WebP。');}};
+ $('#upload').onchange=async e=>{const file=e.target.files?.[0],request=pendingUpload;if(previewMode||!file||!request)return;try{const img=await raster(file);if(previewMode||request!==pendingUpload)return;const l=state().layers.find(x=>x.id===request.target);if(request.kind==='fill'&&l?.type==='shape'){engine.select(l.id);engine.updateSelected({type:'image',name:file.name,src:img.src,mask:l.shape==='square'?'rect':l.shape,cropX:0,cropY:0,cropZoom:1});tab='photo';photoMask=l.shape==='square'?'rect':l.shape;refresh();}else{const isCover=request.kind==='photo'&&request.mode==='cover',mask=request.kind==='shape'?'rect':request.mask;let w=img.ratio>1?132:Math.max(28,132*img.ratio),h=img.ratio>1?Math.max(28,132/img.ratio):132;if(mask!=='rect')w=h=120;engine.addLayer({type:'image',name:file.name,src:img.src,mask:isCover?'rect':mask,w:isCover?300:w,h:isCover?610:h,x:150,y:isCover?305:330});}notify('图片已放到壳上');}catch(err){if(previewMode||request!==pendingUpload)return;notify(err.message.includes('40 MB')?err.message:'图片未能读取，请试试 JPG、PNG 或 WebP。');}};
  // Selecting an object may resize the compact canvas. Wait until a tap finishes before opening its panel.
  let canvasTap=null;
  $('#phone').addEventListener('pointerdown',e=>{
-  if(!e.isPrimary){canvasTap=null;return;}
+  if(previewMode||!e.isPrimary){canvasTap=null;return;}
   canvasTap=engine.tool==='select'?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
  });
  $('#phone').addEventListener('pointermove',e=>{
@@ -339,19 +379,38 @@
  $('#phone').addEventListener('pointercancel',()=>{canvasTap=null;});
  $('#phone').addEventListener('pointerup',e=>{
   const tap=canvasTap;canvasTap=null;
-  if(!tap||tap.id!==e.pointerId||!sel())return;
+  if(previewMode||!tap||tap.id!==e.pointerId||!sel())return;
   switchTab(sel().type==='text'?'text':'layers',$('#layersTool'));
  });
  $('#phone').addEventListener('dblclick',()=>{
-  const l=sel();if(l?.type!=='image'||l.templateId)return;
+  const l=sel();if(previewMode||l?.type!=='image'||l.templateId)return;
   switchTab('photo',$('#tab-photo'));
   const details=options.querySelector('.crop-details');if(details)details.open=true;
   options.querySelector('[data-range="cropZoom"]')?.focus();
  });
  title.addEventListener('input',()=>{fitName();lib?.autosave();});
  title.addEventListener('change',()=>setName(getName()));
- document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target?.matches('input,select,textarea,[contenteditable]'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&['s','z','y'].includes(k)){e.preventDefault();if(k==='s')lib.save();else if(k==='y'||e.shiftKey)engine.redo();else engine.undo();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;if(k==='delete'||k==='backspace'){if(sel()){e.preventDefault();engine.removeSelected();}}if(k==='v'){engine.setTool('select');refresh();}if(k==='b')chooseBrush('pen');if(k==='e')chooseBrush('eraser');if(k==='l')chooseBrush('ruler');});
- lib=CaseLibrary.create({engine,getTitle:getName,setTitle:setName,notify,onSaveState(status){
+ document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||document.querySelector('dialog[open]')||e.target?.matches('input,select,textarea,[contenteditable]'))return;
+  const k=e.key.toLowerCase();
+  if((e.metaKey||e.ctrlKey)&&['s','z','y'].includes(k)){
+   e.preventDefault();
+   if(k==='s')lib.save();
+   else if(!previewMode){
+    if(k==='y'||e.shiftKey)engine.redo();else engine.undo();
+   }
+   return;
+  }
+  if(previewMode||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(k==='delete'||k==='backspace'){
+   if(sel()){e.preventDefault();engine.removeSelected();}
+  }
+  if(k==='v'){engine.setTool('select');refresh();}
+  if(k==='b')chooseBrush('pen');
+  if(k==='e')chooseBrush('eraser');
+  if(k==='l')chooseBrush('ruler');
+ });
+ lib=CaseLibrary.create({engine,isReadOnly:()=>previewMode,getTitle:getName,setTitle:setName,notify,onSaveState(status){
   const statusNode=$('#saveState');
   const labels={saving:'保存中…',saved:'已保存到本机',error:'保存失败'};
   statusNode.dataset.state=status;statusNode.textContent=labels[status]||'正在读取…';
