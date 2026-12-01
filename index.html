@@ -1183,6 +1183,7 @@ window.CaseThumbs = {"zip-06":"data:image/webp;base64,UklGRsgQAABXRUJQVlA4WAoAAA
 (() => {
   'use strict';
   const drawings = 'https://developer.apple.com/download/files/accessories/dimensional-drawings/';
+  const proCameraCornerRadius = 6.25;
   const controls = (offsets, lengths, widths) => offsets.map((top, index) => ({
     name:['操作按钮','音量加','音量减','侧边按钮','相机控制'][index],
     // +Z points out of the back. Looking at the upright screen, left is +X.
@@ -1197,9 +1198,15 @@ window.CaseThumbs = {"zip-06":"data:image/webp;base64,UklGRsgQAABXRUJQVlA4WAoAAA
     controls(offsets,[6.90,11.20,11.20,sideLength,17.10],[width,width,width,width,cameraWidth]);
   const sensor = (type,x,y,diameter) => ({type,x,y,diameter});
   const proBack = (width,flashX,is18,max) => ({
-    // The plateau outline is estimated from the orthographic view. The
-    // optical centres, diameters and rises below use the dimension callouts.
-    plateau:[is18 ? (max?4.9:5.1) : 4.0,is18 ? (max?4.9:5.1) : 4.0,width-(is18?(max?9.8:10.2):8.0),is18?(max?38.2:37.8):40.0,is18?13:15.45],
+    // The preview uses a rounded rectangle within the estimated plateau envelope.
+    // The optical centres, diameters and rises below use the dimension callouts.
+    plateau:[
+      is18 ? (max?4.9:5.1) : 4.0,
+      is18 ? (max?4.9:5.1) : 4.0,
+      width-(is18?(max?9.8:10.2):8.0),
+      is18?(max?38.2:37.8):40.0,
+      proCameraCornerRadius
+    ],
     plateauRise:is18?2.78:2.55,
     glassRise:is18?4.89:4.43,
     lenses:[[14.37,14.37],[14.37,33.61],[is18?32.49:32.36,23.99]].map(([x,y])=>[x,y,is18?16.58:16.20]),
