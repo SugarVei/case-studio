@@ -35,6 +35,22 @@ def check(data, filename):
         assert side * project(matrix[8:11], right) > 0, f"{filename}: {name} points inward"
         heights[name] = project(position, up)
     assert heights["操作按钮"] > heights["音量加"] > heights["音量减"], f"{filename}: vertical order"
+    root = gltf["nodes"][gltf["scenes"][gltf.get("scene", 0)]["nodes"][0]]
+    device = root.get("extras", {}).get("device")
+    if device:
+        aperture = shell.get("保护壳 · 相机控制开口")
+        if device == "iPhone 17e":
+            assert aperture is None and "相机控制" not in nodes
+        else:
+            aperture_matrix = aperture["matrix"]
+            marker = (
+                (aperture_matrix[12 + i] - face[12 + i]) for i in range(3)
+            )
+            assert project(marker, right) > 0, f"{filename}: Camera Control opens on the wrong edge"
+            if "手机" in nodes:  # GLB excludes the phone group when exporting the empty case.
+                control = nodes["相机控制"]["matrix"]
+                assert control[13] == aperture_matrix[13], f"{filename}: opening misaligned to Camera Control"
+                assert control[13] < shell["侧边按钮"]["matrix"][13], f"{filename}: Camera Control must sit below Side"
 
 
 if __name__ == "__main__":

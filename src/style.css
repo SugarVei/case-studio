@@ -133,6 +133,8 @@ i[data-icon] svg,.icon-button svg {display:block;width:100%;height:100%;fill:non
 .select {min-height:38px}
 .text-entry {min-height:70px;resize:vertical}
 .modelrow {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.model-spec {display:inline-block;margin-top:8px;color:var(--muted);font-size:12px;text-decoration-color:var(--control);text-underline-offset:3px}
+.model-spec:hover {color:var(--accent-hover)}
 .swatches {display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:3px}
 .sw {width:26px;height:26px;border-radius:50%;border:1px solid var(--control);position:relative;display:grid;place-items:center;flex:none}
 .sw.on::after,.sw[aria-pressed=true]::after {content:"";position:absolute;inset:-4px;border:2px solid var(--accent);border-radius:50%}

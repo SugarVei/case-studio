@@ -2,14 +2,6 @@
 (() => {
   'use strict';
   const WIDTH = 300, HEIGHT = 610;
-  // +Z points out of the case back. Looking at the upright screen, left is +X.
-  const SCREEN_LEFT_X = 1, SCREEN_RIGHT_X = -1;
-  const sideButtons = [
-    {name:'操作按钮', normalX:SCREEN_LEFT_X, y:156, length:19},
-    {name:'音量加', normalX:SCREEN_LEFT_X, y:93, length:47},
-    {name:'音量减', normalX:SCREEN_LEFT_X, y:35, length:47},
-    {name:'侧边按钮', normalX:SCREEN_RIGHT_X, y:60, length:66}
-  ];
   const FRAME = { x: -10, y: -8, w: 320, h: 632 };
   const defaults = { series: '17', variant: 'Pro', base: 'transparent', body: '#e6e1d6', finish: 'gloss', layers: [] };
   function copy(value) {
@@ -38,22 +30,11 @@
     return entry;
   }
 
-  function gradient(ctx, x, y, x1, y1, stops) {
-    const fill = ctx.createLinearGradient(x, y, x1, y1);
-    stops.forEach(([at, color]) => fill.addColorStop(at, color));
-    return fill;
-  }
   function disc(ctx, x, y, r, fill) {
     ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
   }
   function rr(x, y, w, h, r) {
     const path = new Path2D(); path.roundRect(x, y, w, h, r); return path;
-  }
-  function rimFinish(ctx,x,y,x1,y1,hex,normal) {
-    if(!/^#[0-9a-f]{6}$/i.test(hex))return gradient(ctx,x,y,x1,y1,normal);
-    const channels=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-    const blend=(n,k)=>'rgb('+channels.map(v=>Math.round(v+(n-v)*k)).join(',')+')';
-    return gradient(ctx,x,y,x1,y1,[[0,blend(0,.26)],[.10,blend(255,.62)],[.21,hex],[.46,blend(0,.27)],[.61,blend(255,.28)],[.83,hex],[1,blend(0,.32)]]);
   }
   function cameraSource(state) {
     const registry=window.CaseCameraArt;
@@ -61,99 +42,94 @@
     return typeof src==='string' && /^data:image\/(svg\+xml|png)[;,]/i.test(src)?src:null;
   }
   function geometry(state) {
-    const big = /Plus|Max/i.test(state.variant), pro = /Pro/i.test(state.variant), next = String(state.series) === '18';
-    const x = big ? 1 : pro ? 4 : 6;
-    const radius = big ? 47 : 44, inset = 4;
-    const body = rr(x, 0, WIDTH - 2 * x, HEIGHT, radius);
-    const face = rr(x + inset, inset, WIDTH - 2 * (x + inset), HEIGHT - 2 * inset, radius - inset);
-    const cam = pro
-      ? { x: x + 9, y: 10, w: WIDTH - 2 * x - 18, h: (big ? 134 : 131) + (next ? 5 : 0), r: 32 }
-      : { x: x + 13, y: 14, w: next ? 76 : 72, h: (big ? 134 : 129) + (next ? 4 : 0), r: 35 };
-    cam.lensRadius=pro?cam.h*.203:cam.w*.345;
-    if(pro)cam.h*=clamp(num(state.cameraScaleY,1),.9,1.25);
-    const opening = rr(cam.x, cam.y, cam.w, cam.h, cam.r);
-    const printable = new Path2D(face); printable.addPath(opening);
-    if (!pro) {
-      const flash = new Path2D();
-      flash.arc(cam.x + cam.w + 11, cam.y + cam.h * .47, 7.3, 0, 2 * Math.PI);
-      printable.addPath(flash);
+    const device=CaseDevices.get(state), pad=1.45;
+    const unit=HEIGHT/(device.height+2*pad);
+    const w=(device.width+2*pad)*unit, h=HEIGHT, x=(WIDTH-w)/2, r=(device.corner+pad)*unit;
+    const bodyW=device.width*unit, bodyH=device.height*unit, bodyDepth=device.depth*unit;
+    const bodyX=(WIDTH-bodyW)/2, bodyY=(HEIGHT-bodyH)/2;
+    const rim=rr(x,0,w,h,r), inset=3.5;
+    const face=rr(x+inset,inset,w-2*inset,h-2*inset,r-inset);
+    const rear=device.back;
+    const lenses=rear.lenses.map(([x,y,d])=>({x:bodyX+x*unit,y:bodyY+y*unit,r:d*unit/2}));
+    const sensors=rear.sensors.map(({type,x,y,diameter})=>({type,x:bodyX+x*unit,y:bodyY+y*unit,r:diameter*unit/2}));
+    let cam=null;
+    if(rear.plateau){
+      const [px,py,pw,ph,pr]=rear.plateau;
+      cam={x:bodyX+px*unit,y:bodyY+py*unit,w:pw*unit,h:ph*unit,r:pr*unit};
     }
-    return { x, body, face, cam, opening, printable, pro, next, big };
-  }
-
-  function cameraLens(ctx, x, y, r) {
-    const metal = gradient(ctx, x-r, y-r, x+r, y+r, [[0,'#f0f0e9'],[.12,'#afb0a9'],[.26,'#3b3d3d'],[.41,'#92928c'],[.56,'#0d1012'],[.8,'#373a39'],[.92,'#8a8c85'],[1,'#dfded3']]);
-    ctx.save(); ctx.shadowColor='rgba(30,27,22,.47)'; ctx.shadowBlur=2; ctx.shadowOffsetY=1.8;
-    disc(ctx,x,y,r,metal); ctx.restore();
-    disc(ctx,x,y,r*.91,'#181b1c');
-    const glass=ctx.createRadialGradient(x-r*.22,y-r*.37,0,x,y,r*.84);
-    [[0,'#39404b'],[.27,'#252a34'],[.57,'#14171d'],[.83,'#15171b'],[1,'#303437']].forEach(([at,c])=>glass.addColorStop(at,c));
-    disc(ctx,x,y,r*.80,glass); disc(ctx,x,y,r*.52,'#0a1019'); disc(ctx,x,y,r*.39,'#162031');
-    const iris=ctx.createRadialGradient(x+r*.05,y+r*.04,0,x,y,r*.31);
-    iris.addColorStop(0,'#090e15'); iris.addColorStop(.65,'#0e141f'); iris.addColorStop(1,'#293746');
-    disc(ctx,x,y,r*.31,iris);
-    ctx.lineCap='round';ctx.strokeStyle='rgba(215,224,230,.52)';ctx.lineWidth=.95;
-    ctx.beginPath();ctx.arc(x,y,r*.93,3.7,5.4);ctx.stroke();
-    ctx.strokeStyle='rgba(140,163,202,.40)';ctx.lineWidth=1;
-    ctx.beginPath();ctx.arc(x,y,r*.51,3.65,4.85);ctx.stroke();
-    disc(ctx,x-r*.18,y-r*.18,r*.1,'rgba(135,158,206,.31)');
-    disc(ctx,x+r*.14,y+r*.18,r*.06,'rgba(96,131,181,.52)');
-  }
-
-  function drawHardware(ctx, g, state) {
-    const {cam:c} = g;
-    ctx.save();
-    ctx.shadowColor='rgba(19,18,16,.43)';ctx.shadowOffsetY=1.5;ctx.shadowBlur=2.5;
-    ctx.fillStyle=rimFinish(ctx,c.x,c.y,c.x+c.w,c.y+c.h,state.cameraRim||state.rim,[[0,'#fffcf3'],[.13,'#6e706b'],[.32,'#e1dfd6'],[.55,'#73746f'],[.80,'#c7c5bc'],[1,'#676861']]);ctx.fill(g.opening);
-    ctx.restore();
-    const ring=state.cameraRim ? 3.7 : 2.1;
-    const island=rr(c.x+ring,c.y+ring,c.w-ring*2,c.h-ring*2,c.r-ring);
-    ctx.fillStyle=state.body || defaults.body; ctx.fill(island);
-    const src=cameraSource(state),hasCover=g.pro && ['individual','cluster'].includes(state.cameraLayout);
-    function islandGraphic(path,clipping='nonzero') {
-      if(!src)return;
-      const entry=imageFor(src);
-      if(entry.loaded){
-        ctx.save();ctx.clip(path,clipping);
-        const iw=entry.image.naturalWidth,ih=entry.image.naturalHeight,scale=Math.max(c.w/iw,c.h/ih);
-        ctx.drawImage(entry.image,c.x+(c.w-iw*scale)/2,c.y+(c.h-ih*scale)/2,iw*scale,ih*scale);
-        ctx.restore();
+    const clearance=.65*unit;
+    const cameraOpening=cam&&{
+      x:cam.x-clearance,y:cam.y-clearance,w:cam.w+2*clearance,h:cam.h+2*clearance,r:cam.r+clearance
+    };
+    const external=[...lenses,...sensors].filter(p=>!cam||p.x<cam.x||p.x>cam.x+cam.w||p.y<cam.y||p.y>cam.y+cam.h);
+    const printable=new Path2D(face);
+    if(cameraOpening){
+      const c=cameraOpening;
+      printable.addPath(rr(c.x,c.y,c.w,c.h,c.r));
+    }
+    for(const p of external){
+      const hole=new Path2D();
+      hole.arc(p.x,p.y,p.r+clearance,0,2*Math.PI);
+      printable.addPath(hole);
+    }
+    const sideButtons=device.buttons.map(button=>({...button,y:(device.height/2-button.top)*unit,
+      length:button.length*unit,width:button.width*unit,protrusion:button.protrusion*unit}));
+    let coverHoles=null;
+    if(device.pro&&['individual','cluster'].includes(state.cameraLayout)){
+      const holes=[...lenses,...sensors].map(p=>({...p,r:p.r+clearance/2}));
+      coverHoles={circles:holes,cluster:null};
+      if(state.cameraLayout==='cluster'){
+        const lensHoles=holes.slice(0,lenses.length);
+        const left=Math.min(...lensHoles.map(p=>p.x-p.r)),right=Math.max(...lensHoles.map(p=>p.x+p.r));
+        const top=Math.min(...lensHoles.map(p=>p.y-p.r)),bottom=Math.max(...lensHoles.map(p=>p.y+p.r));
+        coverHoles={circles:holes.slice(lenses.length),cluster:{x:left,y:top,w:right-left,h:bottom-top,r:5*unit}};
       }
     }
-    if(!hasCover)islandGraphic(island);
-    ctx.fillStyle=gradient(ctx,c.x,c.y,c.x+c.w*.92,c.y+c.h,[[0,'rgba(255,255,255,.44)'],[.24,'rgba(255,255,255,.08)'],[.68,'rgba(30,32,36,.05)'],[1,'rgba(30,32,36,.19)']]);ctx.fill(island);
-    const r = c.lensRadius;
-    const a = {x:c.x + (g.pro ? 37 : c.w/2), y:c.y+c.h*.27};
-    const b = {x:a.x, y:c.y+c.h*.73};
-    if(hasCover) {
-      const cover=new Path2D(island);
-      const cut=(x,y,radius)=>{const p=new Path2D();p.arc(x,y,radius,0,Math.PI*2);cover.addPath(p);};
-      if(state.cameraLayout==='cluster')cover.addPath(rr(a.x-r-3,a.y-r-3,r*3.94+6,b.y-a.y+r*2+6,14));
-      else{cut(a.x,a.y,r+2);cut(b.x,b.y,r+2);cut(a.x+r*1.94,c.y+c.h*.5,r+2);}
-      cut(c.x+c.w-23,c.y+25,8.4);cut(c.x+c.w-23,c.y+c.h-22,8.4);cut(c.x+c.w-35,c.y+c.h*.52,3);
-      ctx.fillStyle=state.cameraCoverColor || (state.base!=='transparent'?state.base:null) || state.body;
-      ctx.fill(cover,'evenodd');islandGraphic(cover,'evenodd');
-    }
-    cameraLens(ctx, a.x, a.y, r); cameraLens(ctx, b.x, b.y, r);
-    if (g.pro) cameraLens(ctx,a.x + r * 1.94,c.y+c.h*.5,r);
-    const fx=g.pro ? c.x+c.w-23 : c.x+c.w+11, fy=g.pro ? c.y+25 : c.y+c.h*.47;
-    const flash = ctx.createRadialGradient(fx-1,fy-1,0,fx,fy,7);
-    flash.addColorStop(0,'#fffbeb');flash.addColorStop(.72,'#f3edd6');flash.addColorStop(1,'#b5b1a2');
-    disc(ctx,fx,fy,7.3,'#94948c');disc(ctx,fx,fy,6.3,flash);
-    if (g.pro) {
-      disc(ctx,fx,c.y+c.h-22,7.5,'#777873');disc(ctx,fx,c.y+c.h-22,6.6,'#393938');
-      disc(ctx,fx-12,c.y+c.h*.52,2.1,'#64645e');
-    }
+    return {device,unit,w,h,x,r,rim,face,bodyW,bodyH,bodyDepth,cam,cameraOpening,external,printable,sensors,lenses,
+      clearance,coverHoles,sideButtons,depth:bodyDepth+1.7*unit,cameraSrc:cameraSource(state)};
   }
 
-  function drawShell(ctx, g, state) {
-    ctx.save();ctx.shadowColor='rgba(46,37,29,.26)';ctx.shadowOffsetY=3;ctx.shadowOffsetX=1;ctx.shadowBlur=5;
-    ctx.fillStyle='#a7a598';ctx.fill(g.body);ctx.restore();
-    ctx.fillStyle=rimFinish(ctx,0,0,WIDTH,HEIGHT*.40,state.rim,[[0,'#858782'],[.055,'#fefaf2'],[.13,'#97978e'],[.27,'#f9f8f2'],[.43,'#96958a'],[.68,'#e8e6dc'],[.86,'#93948c'],[1,'#d1cec1']]);ctx.fill(g.body);
-    ctx.save();ctx.clip(g.face);
-    ctx.fillStyle = state.body || defaults.body;ctx.fillRect(0,0,WIDTH,HEIGHT);
-    ctx.fillStyle=gradient(ctx,0,0,WIDTH,HEIGHT,[[0,'rgba(255,255,255,.23)'],[.37,'rgba(255,255,255,.06)'],[1,'rgba(36,38,39,.09)']]);ctx.fillRect(0,0,WIDTH,HEIGHT);
-    ctx.restore();
+  function cameraLens(ctx,x,y,r) {
+    disc(ctx,x,y,r,'#747a83');disc(ctx,x,y,r*.91,'#171c24');
+    disc(ctx,x,y,r*.76,'#303c50');disc(ctx,x,y,r*.55,'#152133');disc(ctx,x,y,r*.34,'#080d17');
+  }
+
+  function drawHardware(ctx,g,state) {
+    const c=g.cam;
+    if(c){
+      const o=g.cameraOpening;
+      ctx.fillStyle=state.cameraRim||state.rim||'#929189';ctx.fill(rr(o.x,o.y,o.w,o.h,o.r));
+      const island=rr(c.x,c.y,c.w,c.h,c.r);
+      ctx.fillStyle=state.body||defaults.body;ctx.fill(island);
+      const cover=new Path2D(island);
+      if(g.coverHoles){
+        const {cluster,circles}=g.coverHoles;
+        if(cluster)cover.addPath(rr(cluster.x,cluster.y,cluster.w,cluster.h,cluster.r));
+        for(const p of circles){
+          const hole=new Path2D();hole.arc(p.x,p.y,p.r,0,2*Math.PI);cover.addPath(hole);
+        }
+        ctx.fillStyle=state.cameraCoverColor||(state.base!=='transparent'?state.base:state.body);
+        ctx.fill(cover,'evenodd');
+      }
+      if(g.cameraSrc){
+        const entry=imageFor(g.cameraSrc);
+        if(entry.loaded){
+          const image=entry.image,scale=Math.max(c.w/image.naturalWidth,c.h/image.naturalHeight);
+          ctx.save();ctx.clip(cover,'evenodd');
+          ctx.drawImage(image,c.x+(c.w-image.naturalWidth*scale)/2,c.y+(c.h-image.naturalHeight*scale)/2,
+            image.naturalWidth*scale,image.naturalHeight*scale);
+          ctx.restore();
+        }
+      }
+    }
+    for(const p of g.external)disc(ctx,p.x,p.y,p.r+g.clearance,state.body||defaults.body);
+    for(const lens of g.lenses)cameraLens(ctx,lens.x,lens.y,lens.r);
+    for(const {type,x,y,r} of g.sensors)disc(ctx,x,y,r,type==='flash'?'#f3e7bd':type==='mic'?'#52524e':'#34343a');
+  }
+
+  function drawShell(ctx,g,state) {
+    ctx.fillStyle=state.rim||'#a39f91';ctx.fill(g.rim);
+    ctx.fillStyle=state.body||defaults.body;ctx.fill(g.face);
   }
 
   let matteGrain;
@@ -172,29 +148,12 @@
     return ctx.createPattern(matteGrain,'repeat');
   }
   function finish(ctx,g,state) {
-    ctx.save(); ctx.clip(g.printable,'evenodd');
-    const style=String(state.finish || 'gloss').toLowerCase();
-    if (/holo|laser|镭射/.test(style)) {
-      ctx.fillStyle=gradient(ctx,0,0,WIDTH,HEIGHT,[[0,'rgba(178,225,255,.22)'],[.31,'rgba(255,192,237,.17)'],[.59,'rgba(246,246,167,.23)'],[1,'rgba(157,232,241,.19)']]);ctx.fillRect(0,0,WIDTH,HEIGHT);
-    } else if (/pearl|珠光/.test(style)) {
-      ctx.fillStyle=gradient(ctx,0,0,WIDTH,HEIGHT,[[0,'rgba(255,255,255,.16)'],[.28,'rgba(229,209,247,.20)'],[.52,'rgba(255,245,220,.12)'],[.83,'rgba(219,233,251,.22)'],[1,'rgba(255,255,255,.13)']]);ctx.fillRect(0,0,WIDTH,HEIGHT);
-    } else if (/matte|磨砂/.test(style)) {
-      ctx.fillStyle='rgba(242,239,229,.105)';ctx.fillRect(0,0,WIDTH,HEIGHT);
-      ctx.fillStyle=matteTexture(ctx);ctx.fillRect(0,0,WIDTH,HEIGHT);
-    } else if (/soft|亲肤/.test(style)) {
-      const satin=ctx.createRadialGradient(90,155,15,145,245,380);
-      satin.addColorStop(0,'rgba(255,244,226,.145)');satin.addColorStop(.52,'rgba(224,203,181,.07)');satin.addColorStop(1,'rgba(97,79,73,.17)');
-      ctx.fillStyle=satin;ctx.fillRect(0,0,WIDTH,HEIGHT);
-    } else if (/clear|透明/.test(style)) {
-      ctx.fillStyle=gradient(ctx,0,0,WIDTH,26,[[0,'rgba(224,252,255,.34)'],[.025,'rgba(171,208,216,.31)'],[.052,'rgba(255,255,255,.35)'],[.09,'rgba(209,240,243,.06)'],[.57,'rgba(218,242,248,.04)'],[.91,'rgba(190,222,231,.09)'],[.955,'rgba(255,255,255,.38)'],[1,'rgba(153,192,201,.36)']]);
-      ctx.fillRect(0,0,WIDTH,HEIGHT);
-    } else {
-      ctx.fillStyle=gradient(ctx,0,50,WIDTH,100,[[0,'rgba(255,255,255,.20)'],[.025,'rgba(255,255,255,.13)'],[.07,'rgba(255,255,255,0)'],[.88,'rgba(255,255,255,0)'],[.985,'rgba(255,255,255,.11)'],[1,'rgba(255,255,255,.24)']]);ctx.fillRect(0,0,WIDTH,HEIGHT);
-    }
-    ctx.restore();
-    ctx.save();ctx.strokeStyle='rgba(44,44,40,.45)';ctx.lineWidth=1.2;ctx.stroke(g.body);
-    ctx.strokeStyle=state.rim?'rgba(255,255,249,.32)':'rgba(255,255,249,.88)';ctx.lineWidth=1.4;ctx.stroke(rr(g.x+1.4,1.4,WIDTH-g.x*2-2.8,HEIGHT-2.8,g.big?45:42));
-    ctx.strokeStyle='rgba(74,73,65,.48)';ctx.lineWidth=1.1;ctx.stroke(g.face);ctx.restore();
+    if(!['matte','soft','holo','pearl'].includes(state.finish))return;
+    ctx.save();ctx.clip(g.printable,'evenodd');
+    if(state.finish==='matte'||state.finish==='soft'){
+      ctx.globalAlpha=state.finish==='matte'?.30:.18;ctx.fillStyle=matteTexture(ctx);
+    }else ctx.fillStyle=state.finish==='holo'?'rgba(168,159,198,.14)':'rgba(241,225,203,.15)';
+    ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.restore();
   }
 
   function form(shape, w, h) {
@@ -336,7 +295,7 @@
       const source=copy(data||defaults),seen=new Set();
       const layers=(Array.isArray(source.layers)?source.layers:[]).map(normalized).filter(Boolean);
       layers.forEach(l=>{if(seen.has(l.id)) l.id=uid();seen.add(l.id);});
-      this.state={...copy(defaults),...source,layers};
+      this.state={...copy(defaults),...source,...(CaseDevices.resolve(source)||{series:defaults.series,variant:defaults.variant}),layers};
       this.selectedId=null;this.history=[];this.future=[];this.gesture=null;
       this.render();this.onSelect?.(null);this.onChange?.(this.getState());
     }
@@ -420,8 +379,7 @@
       return canvas.toDataURL('image/png');
     }
     getModelMetrics(state=this.state) {
-      const {x,cam,pro,big,next}=geometry(state);
-      return {w:WIDTH-2*x,h:HEIGHT,x,r:big?47:44,cam:{...cam},pro,big,next,cameraSrc:cameraSource(state),sideButtons};
+      return geometry(state);
     }
     async exportSurface(state=this.getState()) {
       const visible=state.layers.filter(l=>!l.hidden && !['ring','heart-ring','heart-plate','plate','ribs'].includes(l.solid?.kind));
@@ -431,7 +389,8 @@
       const surface=document.createElement('canvas');
       surface.width=WIDTH*3;surface.height=HEIGHT*3;
       const ctx=surface.getContext('2d');ctx.scale(3,3);
-      ctx.clip(geometry(state).printable,'evenodd');visible.forEach(l=>paintLayer(ctx,l));
+      const g=geometry(state);
+      ctx.clip(g.printable,'evenodd');visible.forEach(l=>paintLayer(ctx,l));finish(ctx,g,state);
       return surface;
     }
     drawSelection(ctx) {

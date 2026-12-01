@@ -67,7 +67,7 @@
   }
   function validate(state) {
     if (!state || !Array.isArray(state.layers) || state.layers.length>1500 ||
-        !['17','18'].includes(String(state.series)) || !['数字版','Plus','Pro','Pro Max'].includes(state.variant)) throw new Error('草稿机型或图层格式不正确');
+        !CaseDevices.resolve(state)) throw new Error('草稿机型或图层格式不正确');
     const knownImages = new Set([...(window.CaseArt?.templates||[]),...(window.CaseArt?.stickers||[])].map(item=>item.src));
     for (const model of window.PostCases || []) {
       for (const layer of model.layers) if (layer.src) knownImages.add(layer.src);
@@ -200,7 +200,7 @@
   .model-options>summary::-webkit-details-marker {display:none}
   .model-options>summary::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-1px)}
   .model-options[open]>summary::after {transform:rotate(225deg) translateY(-1px)}
-  .model-options-body {position:absolute;z-index:4;right:0;top:calc(100% + 5px);width:190px;padding:6px;display:grid;gap:3px;max-height:min(260px,45dvh);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 5px 22px #352e2426}
+  .model-options-body {position:absolute;z-index:4;right:0;top:calc(100% + 5px);width:208px;padding:6px;display:grid;gap:3px;max-height:min(260px,45dvh);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 5px 22px #352e2426}
   .model-options-body>.cl-btn {width:100%;justify-content:flex-start}
   .model-presets {display:flex;gap:2px;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px}
   .model-presets .cl-btn {flex:1}
@@ -220,14 +220,14 @@
     .inline-preview .model-zoom .cl-btn {min-width:44px}
     .inline-preview .cl-angle input {height:44px}
   }
-  .cl-stage::before{content:'';position:absolute;width:29%;height:2.5%;bottom:3.1%;background:#6a62512e;border-radius:50%;filter:blur(4px);pointer-events:none}
   .cl-stage:active{cursor:grabbing}.cl-model{height:85%;position:relative;transform-style:preserve-3d;pointer-events:none}
   .cl-model img.cl-back{max-width:none;position:absolute;display:block;backface-visibility:hidden;user-select:none}
-  .cl-front,.cl-edge{position:absolute;backface-visibility:hidden}.cl-front{inset:0;background:linear-gradient(132deg,#565955,#b2b2a8 10%,#363936 17%,#363936 87%,#cbc8b9);border:1px solid #615f57;display:grid;place-items:center}
-  .cl-screen{width:96%;height:98%;border-radius:inherit;position:relative;border:3px solid #0c0d0e;background:linear-gradient(133deg,#22282a 0%,#161a1c 41%,#1c2224 41.6%,#0b0e10 75%);overflow:hidden}
-  .cl-screen::before{content:'';position:absolute;top:3.1%;left:36%;width:28%;height:3.4%;border-radius:50px;background:radial-gradient(circle at 84% 52%,#202c39 0 6%,#050607 9%);box-shadow:0 0 0 1px #202326}
-  .cl-screen::after{content:'';position:absolute;bottom:2%;left:34%;height:2px;width:32%;border-radius:5px;background:#555956}
-  .cl-edge{left:0;top:0;transform-origin:0 0}.cl-edge-key{position:absolute;left:17%;width:66%;border-radius:3px;background:linear-gradient(90deg,#7a7b73,#dad9cc,#827f72);box-shadow:0 1px 1px #45463f}
+  .cl-front,.cl-edge{position:absolute;backface-visibility:hidden}.cl-front{inset:0;background:#a4a7a1;border:1px solid #6a6e68;display:grid;place-items:center}
+  .cl-screen{position:relative;border:1px solid #0c0d0e;background:#202b38 center/cover no-repeat;overflow:hidden}
+  .cl-screen::before{content:'';position:absolute;top:var(--sensor-top);left:50%;transform:translateX(-50%);width:var(--sensor-width);height:var(--sensor-height);border-radius:50px;background:#0c0d0e}
+  .cl-screen.notch::before{border-radius:0 0 8px 8px}
+  .cl-edge{left:0;top:0;transform-origin:0 0}.cl-edge-key{position:absolute;left:50%;transform:translateX(-50%);border-radius:4px;background:#737972;border:1px solid #4e534f}
+  .cl-edge-key.camera{background:#292e32;border-color:#4e5357}
   @media (max-width:600px) {
     dialog.cl-modal,dialog.cl-modal.cl-wide {
       width:calc(100% - 20px);
@@ -346,7 +346,7 @@
       const state=engine.getState(),title=titleOf(getTitle()),image=Promise.resolve(engine.exportPNG('mock')).then(thumbnail).catch(()=>'');
       const saveOne=async()=>{
         if(here!==generation)return;
-        const id=active || uid(),record={id,title,state,model:'iPhone '+state.series+(state.variant==='数字版'?'':' '+state.variant),thumb:await image,updated:Date.now()};
+        const id=active || uid(),record={id,title,state,model:CaseDevices.get(state).name,thumb:await image,updated:Date.now()};
         if(here!==generation)return;
         await db.write(record);
         if(here===generation){active=id;await quietBackup();notify('已保存到草稿箱');}
@@ -462,10 +462,25 @@
       const status=el('p','model-status');status.setAttribute('role','status');
       const stage=el('div','cl-stage'),model=el('div','cl-model'),img=el('img','cl-back');img.alt='包含机身、壳边和镜头开孔的成品背面效果';img.draggable=false;
       const state=engine.getState();
-      const {w:logicalWidth,h:logicalHeight,x:inset,r:cornerRadius,sideButtons}=engine.getModelMetrics(state);
-      const rim=/^#[\da-f]{6}$/i.test(state.rim||'')?state.rim.slice(1).match(/../g).map(n=>parseInt(n,16)):null;
+      const {w:logicalWidth,h:logicalHeight,x:inset,r:cornerRadius,unit,depth,sideButtons,device}=engine.getModelMetrics(state);
+      const rim=[state.rim,state.base].find(color=>/^#[\da-f]{6}$/i.test(color)) || '#a9acaa';
       model.style.aspectRatio=logicalWidth+'/'+logicalHeight;
-      const front=el('div','cl-front');front.setAttribute('aria-hidden','true');front.append(el('div','cl-screen'));
+      const front=el('div','cl-front');front.setAttribute('aria-hidden','true');
+      if(/^#[\da-f]{6}$/i.test(state.body))front.style.backgroundColor=state.body;
+      const screen=el('div','cl-screen');
+      const [displayW,displayH]=device.display;
+      screen.style.width=displayW*unit/logicalWidth*100+'%';
+      screen.style.height=displayH*unit/logicalHeight*100+'%';
+      const [sensorW,sensorH]=device.notch??[device.island[0],device.island[2]];
+      const displayTop=(device.height-displayH)/2;
+      const sensorTop=device.notch?0:Math.max(0,device.island[1]-sensorH/2-displayTop);
+      screen.style.setProperty('--sensor-width',sensorW/displayW*100+'%');
+      screen.style.setProperty('--sensor-height',sensorH/displayH*100+'%');
+      screen.style.setProperty('--sensor-top',sensorTop/displayH*100+'%');
+      screen.classList.toggle('notch',Boolean(device.notch));
+      const wallpaper=window.Case3D?.screenPreview?.();
+      if(wallpaper)screen.style.backgroundImage='url("'+wallpaper+'")';
+      front.append(screen);
       const loading=el('span','cl-muted','正在生成效果图…');stage.append(loading);stage.setAttribute('aria-label',label.title);main.append(stage,status);
       const control=el('label','cl-angle');control.append(el('span','','旋转角度'));
       const range=el('input');range.type='range';range.min='0';range.max='360';range.step='1';range.value='0';range.setAttribute('aria-label','成品旋转角度');
@@ -496,7 +511,7 @@
       function buildSides() {
         const w=model.clientWidth,h=model.clientHeight;
         if(!w || !h)return;
-        const scale=h/logicalHeight,r=cornerRadius*scale,d=h*.039,edges=[],verts=[];
+        const scale=h/logicalHeight,r=cornerRadius*scale,d=depth*scale,edges=[],verts=[];
         // Follow the same rounded silhouette as the rendered back. Each edge is a real
         // quadrilateral spanning the case depth, including at a strict 90-degree view.
         [[w-r,r,-90],[w-r,h-r,0],[r,h-r,90],[r,r,180]].forEach(([cx,cy,a])=>{
@@ -507,13 +522,8 @@
         verts.forEach(([x,y],i)=>{
           const [x2,y2]=verts[(i+1)%verts.length],dx=x2-x,dy=y2-y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
           const edge=el('div','cl-edge');edge.setAttribute('aria-hidden','true');
-          const light=Math.round(56+11*uy-7*ux);
           edge.style.width=d+'px';edge.style.height=(len+.25)+'px';
-          edge.style.background='linear-gradient(90deg,hsl(43 8% '+(light-17)+'%),hsl(43 13% '+(light+13)+'%) 22%,hsl(43 10% '+light+'%) 52%,hsl(43 9% '+(light+11)+'%) 82%,hsl(43 7% '+(light-18)+'%))';
-          if(rim){
-            const tint=f=>'rgb('+rim.map(v=>Math.min(255,Math.max(0,Math.round(v*f+(light-56)*.65)))).join(',')+')';
-            edge.style.background='linear-gradient(90deg,'+[tint(.68),tint(1.2)+' 23%',tint(.98)+' 54%',tint(1.12)+' 81%',tint(.65)].join(',')+')';
-          }
+          edge.style.backgroundColor=rim;
           edge.style.transform='matrix3d(0,0,-1,0,'+[ux,uy,0,0,uy,-ux,0,0,x,y,d/2,1].join(',')+')';
           if(len>h*.5){
             const normalX=x>w/2?1:-1;
@@ -524,6 +534,8 @@
               // The right edge runs downward around the outline and the left edge runs upward.
               key.style.top=((centerY-y)*uy-buttonHeight/2)+'px';
               key.style.height=buttonHeight+'px';
+              key.style.width=Math.min(d*.88,button.width*scale)+'px';
+              key.classList.toggle('camera',Boolean(button.camera));
               key.title=button.name;
               edge.append(key);
             }
@@ -531,6 +543,7 @@
           edges.push(edge);
         });
         img.style.cssText='width:'+320/logicalWidth*100+'%;height:'+632/610*100+'%;top:'+(-8/610*100)+'%;left:'+(-(10+inset)/logicalWidth*100)+'%;transform:translateZ('+(d/2+.1)+'px)';
+        screen.style.borderRadius=Math.max(0,r-(logicalWidth-displayW*unit)*scale/2)+'px';
         front.style.borderRadius=r+'px';front.style.transform='rotateY(180deg) translateZ('+(d/2+.1)+'px)';
         model.replaceChildren(...edges,img,front);
       }
@@ -591,7 +604,8 @@
       const less=control('−',()=>view?.zoomBy(1/1.18)),more=control('＋',()=>view?.zoomBy(1.18));less.setAttribute('aria-label','缩小三维模型');more.setAttribute('aria-label','放大三维模型');
       sizes.append(less,more);top.append(sizes);
       views.setAttribute('role','group');views.setAttribute('aria-label','模型视角');
-      views.append(control('背面',()=>viewAt(0,0)),control('侧面',()=>viewAt(86,5)),control('正面',()=>viewAt(180,0)));
+      views.append(control('背面',()=>viewAt(0,0)),control('左侧',()=>viewAt(-86,5)),
+        control('右侧',()=>viewAt(86,5)),control('正面',()=>viewAt(180,0)));
       const actions=previewOptions(top,signal);actions.append(views,reset);
       const exportModel=control('下载 3D 模型',async()=>{
         if(!view||busy)return;busy=true;exportModel.disabled=true;exportModel.textContent='正在导出…';

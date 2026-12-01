@@ -176,7 +176,19 @@
   const art=t?'<img alt="" src="'+esc(thumbFor(t))+'">':ic('panels');
   return '<button type="button" class="current-template" data-act="templates" aria-haspopup="dialog">'+art+'<span><small>'+ (t?'当前模板':'模板库')+'</small><strong>'+esc(t?.name||'选择模板')+'</strong></span><span class="template-change">'+(t?'更换模板':'浏览')+' ›</span></button>';
  }
- function casePanel(s){const label=(list,value)=>list.find(x=>x[0].toLowerCase()===String(value??'').toLowerCase())?.[1]||'自定义';return field('手机型号','<div class="modelrow">'+select('series','手机系列',[['17','iPhone 17'],['18','iPhone 18']],s.series)+select('variant','机型版本',['数字版','Plus','Pro','Pro Max'].map(x=>[x,x]),s.variant)+'</div>')+field('手机壳底色',swatch('base',bases,s.base),label(bases,s.base))+field('预览机身颜色',swatch('body',bodies,s.body),label(bodies,s.body))+field('表面质感',opts(finishes,s.finish,'finish'))+templateRow(s);}
+ function casePanel(s){
+  const device=CaseDevices.get(s);
+  const label=(list,value)=>list.find(x=>x[0].toLowerCase()===String(value??'').toLowerCase())?.[1]||'自定义';
+  const versions=CaseDevices.variants(s.series).map(variant=>[variant,variant==='e'?'17e':variant]);
+  const model=select('series','手机系列',[['17','iPhone 17 / Air'],['18','iPhone 18 系列']],s.series)
+   +select('variant','机型版本',versions,s.variant);
+  return field('手机型号','<div class="modelrow">'+model+'</div><a class="model-spec" href="'+device.drawing
+   +'" target="_blank" rel="noopener" title="查看 Apple 官方工程图">宽 '+device.width.toFixed(2)
+   +' × 高 '+device.height.toFixed(2)+' × 厚 '+device.depth.toFixed(2)+' mm ↗</a>')
+   +field('手机壳底色',swatch('base',bases,s.base),label(bases,s.base))
+   +field('预览机身颜色',swatch('body',bodies,s.body),label(bodies,s.body))
+   +field('表面质感',opts(finishes,s.finish,'finish'))+templateRow(s);
+ }
  function photoPanel(){return '<div class="tool-detail">'+field('放置方式',opts({sticker:'作为贴纸',cover:'铺满壳背'},photoMode,'photoMode'))+field('照片形状',opts(masks,photoMask,'mask'))+'<button class="uploadbox" data-act="uploadPhoto">'+ic('upload')+'导入照片</button><p class="caption">选中照片可拖动位置、调整大小，双击照片可调整裁剪。</p></div>';}
  function stickerPanel(){const cats=['全部',...new Set(art.stickers.map(x=>x.category))],items=art.stickers.filter(i=>stickerCategory==='全部'||i.category===stickerCategory);return '<div class="tool-detail">'+select('stickerCategory','贴纸分类',cats.map(x=>[x,x]),stickerCategory)+'<div class="artgrid">'+items.map(x=>'<button class="artcell" data-act="sticker" data-val="'+x.id+'"><img src="'+esc(x.src)+'" alt=""><span>'+esc(x.name)+'</span></button>').join('')+'</div></div>';}
  function shapePanel(){return '<div class="tool-detail"><div class="artgrid">'+Object.entries(shapes).map(([k,v])=>'<button class="artcell" data-act="shape" data-val="'+k+'">'+ic(k)+'<span>'+v+'</span></button>').join('')+'</div><div class="controls-row">填色 <input class="mini-color" type="color" aria-label="图形填色" id="shapeFill" value="'+shapeColor+'"> 描边 <input class="mini-color" type="color" aria-label="图形描边" id="shapeStroke" value="'+strokeColor+'"></div>'+btn('uploadShape','导入自己的图形','upload','wide')+'</div>';}
@@ -249,7 +261,7 @@
    options.scrollTop=selectionChanged&&!switched&&l?0:scroll;
    previousTab=tab;previousSelection=l?.id;
   }
-  $('#modeltag').textContent='iPhone '+s.series+(s.variant==='数字版'?'':' '+s.variant);
+  $('#modeltag').textContent=CaseDevices.get(s).name;
   $('#panelHeading').textContent=panelTitles[tab];
   $$('#tabs [data-tab],#layersTool').forEach(b=>{
    const active=(b.dataset.tab||'layers')===tab;
@@ -362,7 +374,7 @@
    case 'guide':dialog('操作指南','<p>选好机型和壳底，点「照片」上传图片，或用画笔、贴纸和文字开始设计。点击素材可拖动位置，拖动角点可缩放。</p><p>在「形状」中选中图形，点「用照片填充这个形状」即可做成相框。在画布底部点「3D」可旋转、缩放模型，切换装机或空壳；点「2D」返回编辑。</p><p>草稿保存在当前浏览器。要换设备，可在「导出」中下载可编辑草稿，再从草稿箱导入。</p><p>机型为设计示意，实际印制前请用对应壳厂的尺寸和开孔图复核。</p>','知道了');break;}
  });
  options.addEventListener('input',e=>{if(previewMode)return;const v=e.target;if(v.id==='textInput'){textValue=v.value;if(sel()?.type!=='text')unsentText=textValue;}if(v.dataset.range){v.nextElementSibling.textContent=v.value+(v.dataset.unit||'');v.style.setProperty('--progress',((+v.value-v.min)/(v.max-v.min)*100)+'%');}});
- options.addEventListener('change',e=>{if(previewMode)return;const t=e.target,v=t.value,l=sel();switch(t.id){case 'series':case 'variant':engine.patch({[t.id]:v});break;case 'baseCustom':case 'bodyCustom':engine.patch({[t.id==='baseCustom'?'base':'body']:v});break;case 'stickerCategory':stickerCategory=v;refresh();break;case 'shapeFill':shapeColor=v;if(l?.type==='shape')engine.updateSelected({fill:v});break;case 'shapeStroke':strokeColor=v;if(l?.type==='shape')engine.updateSelected({stroke:v});break;case 'font':font=v;if(l?.type==='text')engine.updateSelected({font});break;case 'wordColor':wordColor=v;if(l?.type==='text')engine.updateSelected({color:v});break;case 'brushColor':engine.brush.color=v;break;}
+ options.addEventListener('change',e=>{if(previewMode)return;const t=e.target,v=t.value,l=sel();switch(t.id){case 'series':{const variants=CaseDevices.variants(v);engine.patch({series:v,variant:variants.includes(state().variant)?state().variant:variants[0]});break;}case 'variant':engine.patch({variant:v});break;case 'baseCustom':case 'bodyCustom':engine.patch({[t.id==='baseCustom'?'base':'body']:v});break;case 'stickerCategory':stickerCategory=v;refresh();break;case 'shapeFill':shapeColor=v;if(l?.type==='shape')engine.updateSelected({fill:v});break;case 'shapeStroke':strokeColor=v;if(l?.type==='shape')engine.updateSelected({stroke:v});break;case 'font':font=v;if(l?.type==='text')engine.updateSelected({font});break;case 'wordColor':wordColor=v;if(l?.type==='text')engine.updateSelected({color:v});break;case 'brushColor':engine.brush.color=v;break;}
   const r=t.dataset.range,n=Number(v);if(!r)return;if(r==='wordSize'){lettering.size=n;if(l?.type==='text')engine.updateSelected({size:n});return;}if(r==='brushSize'||r==='brushAlpha'){engine.brush[r==='brushSize'?'size':'opacity']=r==='brushSize'?n:n/100;return;}if(!l)return;if(r==='width'){engine.updateSelected(l.type==='text'?{size:n}:{w:n,h:Math.max(1,l.h*n/l.w)});}else if(r==='rotation'){engine.updateSelected({rotation:n});}else{engine.updateSelected({[r]:n/100});}
  });
  async function raster(file){if(file.size>40*1024*1024)throw Error('图片较大，请选择 40 MB 以内的图片');const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const long=Math.max(im.naturalWidth,im.naturalHeight),ratio=Math.min(1,1900/long);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return {src:c.toDataURL('image/webp',.91),ratio:c.width/c.height};}finally{URL.revokeObjectURL(url);}}

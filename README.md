@@ -6,7 +6,11 @@
 
 ## 款式与导出
 
-19 款模板覆盖 20 张参考照片。模型包按原图编号 01–20 排列，第 13 和 14 号分别是同款竖纹透明壳的装机和空壳状态。编辑器提供 iPhone 17、18 系列共八种示意机型。外观、壳厚和未拍到的内部结构按参考照片估算，实物制作前需核对壳厂尺寸。
+19 款模板覆盖 20 张参考照片。历史模型包按原图编号 01–20 排列，第 13 和 14 号分别是同款竖纹透明壳的装机和空壳状态。编辑器提供 iPhone 17、17 Pro、17 Pro Max、17e、Air、18 Pro 和 18 Pro Max。2D 和 3D 以平涂显示作品，GLB 使用无灯光材质并以米为单位导出。
+
+机身宽、高、厚、实体按键中心和后摄圆形部件采用 [Apple 官方机械工程图](https://developer.apple.com/accessories/dimensional-drawings/)。相机控制采用独立按键和壳体贯穿开口。圆角、部分摄像头凸台外轮廓和保护壳结构是预览近似值。外壳生产需核对公差、按键操作和光学避让。[Apple 外壳设计指南](https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=30)
+
+早期草稿使用示意机型名。打开时，17 Plus 对应 Air，18 Plus 对应 18 Pro Max，18 数字版对应 17，作品图层继续使用原来的画布坐标。
 
 设计可导出为透明图案 PNG、上壳效果图、可编辑 JSON 草稿或带贴图的 GLB 模型。照片和草稿保存在当前浏览器。要换设备，请导出 JSON 后在另一端导入。
 
@@ -33,6 +37,7 @@ python src/serve.py 8437
 ## 源码
 
 - `src/engine.js` 负责画布、图层、笔刷、撤销和镜头裁切。
+- `src/devices.js` 保存官方机型尺寸、按键和摄像头几何参数。
 - `src/model3d.js` 和 `src/accessories3d.js` 负责壳体、镜头、配件、三维查看及 GLB 导出。
 - `src/post-*.js` 包含模板、可编辑图层和原图编号映射。
 - `src/library.js` 负责草稿箱、画布内的三维与兼容预览，以及文件导入导出。
