@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-  <meta name="theme-color" content="#FAF9F5">
+  <meta name="theme-color" content="#141416">
   <title>壳作 · Case Studio</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23ad5038'/%3E%3Crect x='13' y='6' width='17' height='28' rx='5' fill='none' stroke='white' stroke-width='2.5' transform='rotate(13 20 20)'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23623e4a'/%3E%3Crect x='13' y='6' width='17' height='28' rx='5' fill='none' stroke='white' stroke-width='2.5' transform='rotate(13 20 20)'/%3E%3C/svg%3E">
   <style>/*__CSS__*/</style>
 </head>
 <body>
@@ -13,7 +13,7 @@
     <h1 class="brand" aria-label="壳作 · Case Studio">
       <span class="mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.65">
         <rect x="6" y="8" width="14" height="21" rx="4" transform="rotate(-14 13 18)"/>
-        <g transform="rotate(12 22 18)"><rect x="14" y="5" width="15" height="25" rx="4" fill="#AD5038"/><rect x="17" y="8" width="4" height="5" rx="1.5"/></g>
+        <g transform="rotate(12 22 18)"><rect class="mark-face" x="14" y="5" width="15" height="25" rx="4"/><rect x="17" y="8" width="4" height="5" rx="1.5"/></g>
       </svg></span>
       <span class="brand-type" aria-hidden="true"><strong>壳作</strong><small>CASE STUDIO</small></span>
     </h1>
@@ -23,6 +23,10 @@
         <i data-icon="edit" aria-hidden="true"></i>
       </label>
       <span id="saveState" data-state="idle" role="status">正在读取本地设计</span>
+    </div>
+    <div class="history-tools" role="group" aria-label="编辑历史">
+      <button id="undo" class="icon-button" title="撤销" aria-label="撤销"><i data-icon="undo"></i></button>
+      <button id="redo" class="icon-button" title="重做" aria-label="重做"><i data-icon="redo"></i></button>
     </div>
     <nav class="head-actions" aria-label="作品操作">
       <details id="fileMenu" open>
@@ -49,11 +53,19 @@
     </nav>
     <section id="stage" class="stage" aria-label="设计画布">
       <div class="stage-top">
-        <div class="stage-tag"><i data-icon="phone"></i><span id="modeltag">iPhone 17 Pro</span><span id="modeNotice" hidden>只读预览</span></div>
-        <button id="inspectorToggle" class="panel-toggle" aria-controls="inspector" aria-expanded="false"><i data-icon="sliders"></i>属性</button>
+        <div class="stage-tag">
+          <h2 id="modeltag">iPhone 18 Pro</h2>
+          <div class="stage-description"><span id="modelMeta" class="stage-meta"></span><span id="modeNotice" hidden>只读预览</span></div>
+        </div>
+        <div class="stage-actions">
+          <div class="view-switch" role="group" aria-label="画布模式">
+            <button id="mode2d" type="button" aria-label="2D 编辑" aria-controls="editorStage" aria-pressed="true" title="2D 编辑">2D<span>编辑</span></button>
+            <button id="preview" type="button" aria-label="3D 预览" aria-controls="previewStage" aria-pressed="false" title="3D 只读预览">3D<span>预览</span></button>
+          </div>
+          <button id="inspectorToggle" class="panel-toggle" aria-label="属性" title="属性" aria-controls="inspector" aria-expanded="false"><i data-icon="sliders"></i><span>属性</span></button>
+        </div>
       </div>
       <div class="artboard" id="editorStage">
-        <div class="registration" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
         <div id="phoneWrap" class="phone-wrap"><canvas id="phone" aria-label="手机壳画布，可拖动素材或绘制笔迹"></canvas></div>
       </div>
       <section id="previewStage" aria-label="手机壳 3D 只读预览" hidden></section>
@@ -64,16 +76,6 @@
             <button data-rail="pen" title="画笔 (B)" aria-label="使用画笔"><i data-icon="pen"></i></button>
             <button data-rail="eraser" title="橡皮擦 (E)" aria-label="使用橡皮擦"><i data-icon="eraser"></i></button>
             <button data-rail="ruler" title="画直线 (L)" aria-label="标尺画直线"><i data-icon="ruler"></i></button>
-          </div>
-          <div class="rail-tail">
-            <span class="rail-divider" aria-hidden="true"></span>
-            <button id="undo" title="撤销" aria-label="撤销"><i data-icon="undo"></i></button>
-            <button id="redo" title="重做" aria-label="重做"><i data-icon="redo"></i></button>
-            <span class="rail-divider" aria-hidden="true"></span>
-            <div class="view-switch" role="group" aria-label="画布模式">
-              <button id="mode2d" type="button" aria-label="2D 编辑" aria-controls="editorStage" aria-pressed="true" title="2D 编辑">2D</button>
-              <button id="preview" type="button" aria-label="3D 预览" aria-controls="previewStage" aria-pressed="false" title="3D 只读预览">3D</button>
-            </div>
           </div>
         </div>
         <div class="zoom" role="group" aria-label="画布缩放">

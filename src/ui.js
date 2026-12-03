@@ -22,6 +22,9 @@
  const finishes={gloss:'亮面',matte:'磨砂',clear:'透明',holo:'镭射',pearl:'珠光',soft:'亲肤'};
  const bases=[['transparent','透明'],['#f7f2df','奶油白'],['#f2c7bf','贝壳粉'],['#cf7956','陶土橙'],['#b4c3a4','鼠尾草绿'],['#aabdc9','雾蓝'],['#353935','炭黑']];
  const bodies=[['#e2decd','暖银'],['#c9ced0','冷银'],['#586981','深蓝'],['#d4875b','落日橙'],['#474a47','石墨']];
+ const pro18Bodies=[['#51323a','勃艮第红'],['#a8b5c5','冰川蓝'],['#c9c8c5','银色'],['#38383a','黑色']];
+ const bodyPalette=series=>series==='18'?pro18Bodies:bodies;
+ const colorName=(list,value)=>list.find(([hex])=>hex.toLowerCase()===String(value).toLowerCase())?.[1]||'自定义';
  let tab='case',photoMode='sticker',photoMask='rect',brushKind='pen',shapeColor='#df8666',strokeColor='#594c40',font='sans',wordColor='#34372d',textValue='',stickerCategory='全部',zoom=100,lib,boot=true,queued=false,pendingUpload=null,toastTimer;
  const art=window.CaseArt, title=$('#title'), options=$('#options');
  const postCases=(window.PostCases||[]).slice().sort((a,b)=>a.sourcePhotos[0]-b.sourcePhotos[0]);
@@ -33,12 +36,12 @@
  const engine=new CaseEngine($('#phone'),{onChange(){refreshSoon();if(!boot)lib?.autosave();},onSelect(){refreshSoon();},onNotice:notify});
  function refreshSoon(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refresh();});}
  const state=()=>engine.state, sel=()=>engine.selected;
- function styledCase(t){
+ function styledCase(t,series){
   const model=t?.layers?t:{};
-  return {base:model.base||'transparent',body:model.body||bodies[0][0],finish:model.finish||'gloss',rim:model.rim||null,cameraRim:model.cameraRim||null,cameraArt:model.cameraArt||null,cameraCoverColor:model.cameraCoverColor||null,cameraLayout:model.cameraLayout||null,cameraScaleY:model.cameraScaleY||1,charm:model.charm||null,archiveTemplateId:model.id||null};
+  return {base:model.base||'transparent',body:model.body||bodyPalette(series)[0][0],finish:model.finish||'gloss',rim:model.rim||null,cameraRim:model.cameraRim||null,cameraArt:model.cameraArt||null,cameraCoverColor:model.cameraCoverColor||null,cameraLayout:model.cameraLayout||null,cameraScaleY:model.cameraScaleY||1,charm:model.charm||null,archiveTemplateId:model.id||null};
  }
  function designLayers(t){return !t?[]:t.layers?t.layers.map((layer,i)=>({...layer,id:t.id+'-'+i,templateId:t.id})):[templateLayer(t)];}
- function newState(t){return {series:'17',variant:t?.layers?'Pro Max':'Pro',...styledCase(t),layers:designLayers(t)};}
+ function newState(t,series='18',variant='Pro'){return {series,variant,...styledCase(t,series),layers:designLayers(t)};}
  function templateLayer(t){return {id:'template-'+t.id,name:t.name,templateId:t.id,type:'image',src:t.src,x:150,y:365,w:249,h:395,rotation:0,mask:'rect'};}
  const getName=()=>title.value.trim()||'未命名设计';
  const titleMeasure=document.createElement('canvas').getContext('2d');
@@ -178,15 +181,14 @@
  }
  function casePanel(s){
   const device=CaseDevices.get(s);
-  const label=(list,value)=>list.find(x=>x[0].toLowerCase()===String(value??'').toLowerCase())?.[1]||'自定义';
   const versions=CaseDevices.variants(s.series).map(variant=>[variant,variant==='e'?'17e':variant]);
   const model=select('series','手机系列',[['17','iPhone 17 / Air'],['18','iPhone 18 系列']],s.series)
    +select('variant','机型版本',versions,s.variant);
   return field('手机型号','<div class="modelrow">'+model+'</div><a class="model-spec" href="'+device.drawing
    +'" target="_blank" rel="noopener" title="查看 Apple 官方工程图">宽 '+device.width.toFixed(2)
    +' × 高 '+device.height.toFixed(2)+' × 厚 '+device.depth.toFixed(2)+' mm ↗</a>')
-   +field('手机壳底色',swatch('base',bases,s.base),label(bases,s.base))
-   +field('预览机身颜色',swatch('body',bodies,s.body),label(bodies,s.body))
+   +field('手机壳底色',swatch('base',bases,s.base),colorName(bases,s.base))
+   +field('机身配色',swatch('body',bodyPalette(s.series),s.body),colorName(bodyPalette(s.series),s.body))
    +field('表面质感',opts(finishes,s.finish,'finish'))+templateRow(s);
  }
  function photoPanel(){return '<div class="tool-detail">'+field('放置方式',opts({sticker:'作为贴纸',cover:'铺满壳背'},photoMode,'photoMode'))+field('照片形状',opts(masks,photoMask,'mask'))+'<button class="uploadbox" data-act="uploadPhoto">'+ic('upload')+'导入照片</button><p class="caption">选中照片可拖动位置、调整大小，双击照片可调整裁剪。</p></div>';}
@@ -261,7 +263,9 @@
    options.scrollTop=selectionChanged&&!switched&&l?0:scroll;
    previousTab=tab;previousSelection=l?.id;
   }
-  $('#modeltag').textContent=CaseDevices.get(s).name;
+  const device=CaseDevices.get(s),bodyName=colorName(bodyPalette(s.series),s.body);
+  $('#modeltag').textContent=device.name;
+  $('#modelMeta').textContent=[device.displayInches&&device.displayInches+' 英寸',bodyName==='自定义'?'自定义机身色':bodyName].filter(Boolean).join(' · ');
   $('#panelHeading').textContent=panelTitles[tab];
   $$('#tabs [data-tab],#layersTool').forEach(b=>{
    const active=(b.dataset.tab||'layers')===tab;
@@ -337,7 +341,7 @@
   box.showModal();box.querySelector(action?'[data-close].action':'[data-ok]').focus();
   return box;
  }
- function applyTemplate(t){const s=state(),custom=s.layers.filter(l=>!l.templateId);const changingShell=!!t.layers||!!s.archiveTemplateId||s.layers.some(l=>CaseArchive.get(l.templateId));engine.patch({...(changingShell?styledCase(t):{}),layers:[...designLayers(t),...custom]});engine.select(null);if(!custom.length)setName(t.name);lib.autosave();notify('已应用「'+t.name+'」');}
+ function applyTemplate(t){const s=state(),custom=s.layers.filter(l=>!l.templateId);const changingShell=!!t.layers||!!s.archiveTemplateId||s.layers.some(l=>CaseArchive.get(l.templateId));engine.patch({...(changingShell?styledCase(t,s.series):{}),layers:[...designLayers(t),...custom]});engine.select(null);if(!custom.length)setName(t.name);lib.autosave();notify('已应用「'+t.name+'」');}
  document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='mode2d'||b.id==='preview'){setPreviewMode(b.id==='preview');return;}
   if(previewMode&&!['guide','save','export'].includes(b.id))return;
@@ -370,8 +374,8 @@
    case 'closeInspector':closePanel();break;
    case 'undo':engine.undo();break;case 'redo':engine.redo();break;case 'zoomOut':setZoom(zoom-15);break;case 'zoomIn':setZoom(zoom+15);break;case 'zoomValue':setZoom(100);break;
    case 'save':lib.save();break;case 'drafts':lib.drafts();break;case 'export':lib.exportDialog();break;
-   case 'blank':{const reset=()=>{const s=state();lib.newProject();setName('未命名设计');engine.setState({...newState(),series:s.series,variant:s.variant});switchTab('case');lib.autosave();};if(state().layers.length)dialog('新建空白设计','<p>新画布会替换当前编辑内容。喜欢这一版，可以先存到草稿箱。</p>','新建',reset);else reset();break;}
-   case 'guide':dialog('操作指南','<p>选好机型和壳底，点「照片」上传图片，或用画笔、贴纸和文字开始设计。点击素材可拖动位置，拖动角点可缩放。</p><p>在「形状」中选中图形，点「用照片填充这个形状」即可做成相框。在画布底部点「3D」可旋转、缩放模型，切换装机或空壳；点「2D」返回编辑。</p><p>草稿保存在当前浏览器。要换设备，可在「导出」中下载可编辑草稿，再从草稿箱导入。</p><p>机型为设计示意，实际印制前请用对应壳厂的尺寸和开孔图复核。</p>','知道了');break;}
+   case 'blank':{const reset=()=>{const s=state();lib.newProject();setName('未命名设计');engine.setState(newState(null,s.series,s.variant));switchTab('case');lib.autosave();};if(state().layers.length)dialog('新建空白设计','<p>新画布会替换当前编辑内容。喜欢这一版，可以先存到草稿箱。</p>','新建',reset);else reset();break;}
+   case 'guide':dialog('操作指南','<p>选好机型和壳底，点「照片」上传图片，或用画笔、贴纸和文字开始设计。点击素材可拖动位置，拖动角点可缩放。</p><p>在「形状」中选中图形，点「用照片填充这个形状」即可做成相框。在画布上方点「3D」可旋转和缩放模型，切换装机或空壳。点「2D」回到当前作品。</p><p>草稿保存在当前浏览器。要换设备，可在「导出」中下载可编辑草稿，再从草稿箱导入。</p><p>机型为设计示意，实际印制前请用对应壳厂的尺寸和开孔图复核。</p>','知道了');break;}
  });
  options.addEventListener('input',e=>{if(previewMode)return;const v=e.target;if(v.id==='textInput'){textValue=v.value;if(sel()?.type!=='text')unsentText=textValue;}if(v.dataset.range){v.nextElementSibling.textContent=v.value+(v.dataset.unit||'');v.style.setProperty('--progress',((+v.value-v.min)/(v.max-v.min)*100)+'%');}});
  options.addEventListener('change',e=>{if(previewMode)return;const t=e.target,v=t.value,l=sel();switch(t.id){case 'series':{const variants=CaseDevices.variants(v);engine.patch({series:v,variant:variants.includes(state().variant)?state().variant:variants[0]});break;}case 'variant':engine.patch({variant:v});break;case 'baseCustom':case 'bodyCustom':engine.patch({[t.id==='baseCustom'?'base':'body']:v});break;case 'stickerCategory':stickerCategory=v;refresh();break;case 'shapeFill':shapeColor=v;if(l?.type==='shape')engine.updateSelected({fill:v});break;case 'shapeStroke':strokeColor=v;if(l?.type==='shape')engine.updateSelected({stroke:v});break;case 'font':font=v;if(l?.type==='text')engine.updateSelected({font});break;case 'wordColor':wordColor=v;if(l?.type==='text')engine.updateSelected({color:v});break;case 'brushColor':engine.brush.color=v;break;}
@@ -427,7 +431,8 @@
   const labels={saving:'保存中…',saved:'已保存到本机',error:'保存失败'};
   statusNode.dataset.state=status;statusNode.textContent=labels[status]||'正在读取…';
  },onLoad(s){tab='case';const source=s.archiveTemplateId||s.layers.find(l=>l.templateId)?.templateId;if(source)collection=CaseArchive.get(source)?'post':'paper';setZoom(100);engine.setTool('select');refreshSoon();}});
- engine.setState(newState(allTemplates[0]));setName(allTemplates[0].name);refresh();icons();
+ const starter=postCases.find(t=>t.id==='post-51')||allTemplates[0];
+ engine.setState({...newState(starter),body:pro18Bodies[0][0]});setName(starter.name);refresh();icons();
  const restoringSurfaces=[$('.topbar'),$('.workspace')];
  restoringSurfaces.forEach(node=>{node.inert=true;});
  lib.restore().finally(()=>{

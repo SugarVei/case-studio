@@ -3,7 +3,7 @@
   'use strict';
   const WIDTH = 300, HEIGHT = 610;
   const FRAME = { x: -10, y: -8, w: 320, h: 632 };
-  const defaults = { series: '17', variant: 'Pro', base: 'transparent', body: '#e6e1d6', finish: 'gloss', layers: [] };
+  const defaults = { series: '18', variant: 'Pro', base: 'transparent', body: '#51323a', finish: 'gloss', layers: [] };
   function copy(value) {
     if (Array.isArray(value)) return value.map(copy);
     if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v]) => [k,copy(v)]));
@@ -89,18 +89,90 @@
       clearance,coverHoles,sideButtons,depth:bodyDepth+1.7*unit,cameraSrc:cameraSource(state)};
   }
 
-  function cameraLens(ctx,x,y,r) {
-    disc(ctx,x,y,r,'#747a83');disc(ctx,x,y,r*.91,'#171c24');
-    disc(ctx,x,y,r*.76,'#303c50');disc(ctx,x,y,r*.55,'#152133');disc(ctx,x,y,r*.34,'#080d17');
+  function gradient(paint, stops) {
+    for (const [offset,color] of stops) paint.addColorStop(offset,color);
+    return paint;
+  }
+  function stripLight(ctx,x,y,w,h,stops) {
+    return gradient(ctx.createLinearGradient(x,y,x+w,y+h),stops);
+  }
+
+  // The inner optical stack is shared by the editable canvas and the 3D glass.
+  // Build it once at export resolution so small reflections stay smooth when zoomed.
+  const optics = new Map();
+  function lensOptic(index) {
+    if(optics.has(index))return optics.get(index);
+    const surface=document.createElement('canvas'),size=512;
+    surface.width=surface.height=size;
+    const c=surface.getContext('2d');
+    c.translate(size/2,size/2);c.scale(size/2,size/2);
+    const radial=(x,y,r,stops)=>gradient(c.createRadialGradient(x,y,0,0,0,r),stops);
+    disc(c,0,0,1,radial(-.16,-.20,1,[[0,'#393740'],[.39,'#211f25'],[.82,'#101114'],[.94,'#24252a'],[1,'#0d0d10']]));
+    c.save();c.rotate([-.42,.33,-.68][index%3]);
+    const iris=[.42,.36,.45][index%3];
+    disc(c,0,0,iris,radial(-.08,-.12,iris,[[0,'#0a0a10'],[.51,'#14151d'],[.75,'#242733'],[.91,'#37363e'],[1,'#16161b']]));
+    c.strokeStyle='rgba(146,148,172,.20)';c.lineWidth=.012;
+    c.beginPath();c.arc(0,0,iris*.78,-2.6,.2);c.stroke();
+    c.fillStyle=radial(-.15,-.18,.54,[[0,'rgba(183,196,223,.76)'],[.37,'rgba(126,144,183,.48)'],[1,'rgba(111,109,141,0)']]);
+    c.beginPath();c.ellipse(-.155,-.195,.115,.044,-.88,0,Math.PI*2);c.fill();
+    c.fillStyle='rgba(138,141,180,.47)';c.beginPath();c.ellipse(.18,.24,.061,.024,-.83,0,Math.PI*2);c.fill();
+    disc(c,-.09,-.10,.024,'rgba(213,222,244,.61)');c.restore();
+    optics.set(index,surface);return surface;
+  }
+
+  function cameraLens(ctx,{x,y,r},index,metal) {
+    const edge=stripLight(ctx,x-r,y-r,r*1.7,r*2,[[0,'rgba(255,250,246,.76)'],[.17,'rgba(255,248,241,.46)'],
+      [.32,'rgba(255,255,255,.07)'],[.64,'rgba(0,0,0,.40)'],[.86,'rgba(255,240,224,.20)'],[1,'rgba(0,0,0,.64)']]);
+    disc(ctx,x+r*.045,y+r*.08,r*1.017,'rgba(17,12,15,.34)');
+    disc(ctx,x,y,r,metal);disc(ctx,x,y,r,edge);
+    disc(ctx,x,y,r*.917,'#141315');disc(ctx,x,y,r*.879,'#363439');
+    disc(ctx,x,y,r*.848,'#101115');
+    const inner=r*.803;
+    ctx.drawImage(lensOptic(index),x-inner,y-inner,2*inner,2*inner);
+  }
+
+  function rearGlass(g) {
+    if(!g.device.pro||!g.cam)return null;
+    const pad=2.65*g.unit, top=g.cam.y+g.cam.h+1.25*g.unit;
+    return rr(g.x+pad,top,g.w-pad*2,g.h-top-pad,Math.max(g.r-pad,1));
+  }
+
+  // The reference site's brand silhouette, cropped to its ink bounds.
+  const markOutline=new Path2D('m13.0729 17.6825a3.61 3.61 0 0 0 -1.7248 3.0365 3.5132 3.5132 0 0 0 2.1379 3.2223 8.394 8.394 0 0 1 -1.0948 2.2618c-.6816.9812-1.3943 1.9623-2.4787 1.9623s-1.3633-.63-2.613-.63c-1.2187 0-1.6525.6507-2.644.6507s-1.6834-.9089-2.4787-2.0243a9.7842 9.7842 0 0 1 -1.6628-5.2776c0-3.0984 2.014-4.7405 3.9969-4.7405 1.0535 0 1.9314.6919 2.5924.6919.63 0 1.6112-.7333 2.8092-.7333a3.7579 3.7579 0 0 1 3.1604 1.5802zm-3.7284-2.8918a3.5615 3.5615 0 0 0 .8469-2.22 1.5353 1.5353 0 0 0 -.031-.32 3.5686 3.5686 0 0 0 -2.3445 1.2084 3.4629 3.4629 0 0 0 -.8779 2.1585 1.419 1.419 0 0 0 .031.2892 1.19 1.19 0 0 0 .2169.0207 3.0935 3.0935 0 0 0 2.1586-1.1368z');
+  let cachedMark;
+  function backMark(body) {
+    if(cachedMark?.body===body)return cachedMark.canvas;
+    const canvas=document.createElement('canvas');canvas.width=208;canvas.height=256;
+    const ctx=canvas.getContext('2d');
+    ctx.setTransform(208/13,0,0,256/15.96,-.5*208/13,-12.24*256/15.96);
+    ctx.fillStyle=body;ctx.fill(markOutline);
+    ctx.fillStyle=stripLight(ctx,0,12,13,16,[[0,'rgba(255,249,247,.19)'],[.40,'rgba(0,0,0,.18)'],[1,'rgba(0,0,0,.34)']]);
+    ctx.fill(markOutline);
+    cachedMark={body,canvas};return canvas;
+  }
+
+  function clearRim(state,tint) {
+    const body=/^#[0-9a-f]{6}$/i.test(state.body)?state.body:defaults.body;
+    if(!/^#[0-9a-f]{6}$/i.test(tint))tint='#b4b2ae';
+    const channels=[1,3,5].map(offset=>Math.round(parseInt(body.slice(offset,offset+2),16)*.73+
+      parseInt(tint.slice(offset,offset+2),16)*.27));
+    return 'rgb('+channels.join(',')+')';
   }
 
   function drawHardware(ctx,g,state) {
     const c=g.cam;
     if(c){
       const o=g.cameraOpening;
-      ctx.fillStyle=state.cameraRim||state.rim||'#929189';ctx.fill(rr(o.x,o.y,o.w,o.h,o.r));
+      const rim=state.cameraRim||state.rim||'#929189',opening=rr(o.x,o.y,o.w,o.h,o.r);
+      ctx.fillStyle=state.base==='transparent'&&!state.cameraRim?clearRim(state,rim):rim;ctx.fill(opening);
+      ctx.fillStyle=stripLight(ctx,c.x,c.y,c.w,c.h,
+        [[0,'rgba(255,247,242,.48)'],[.18,'rgba(255,255,255,.09)'],[.44,'rgba(0,0,0,.34)'],[.76,'rgba(255,255,255,.14)'],[1,'rgba(0,0,0,.23)']]);ctx.fill(opening);
       const island=rr(c.x,c.y,c.w,c.h,c.r);
       ctx.fillStyle=state.body||defaults.body;ctx.fill(island);
+      ctx.fillStyle=stripLight(ctx,c.x,c.y,c.w,c.h,[[0,'rgba(255,238,231,.34)'],[.22,'rgba(255,255,255,.08)'],[.70,'rgba(0,0,0,.04)'],[1,'rgba(0,0,0,.19)']]);
+      ctx.fill(island);
+      ctx.lineWidth=1.35;ctx.strokeStyle=stripLight(ctx,c.x,c.y,c.w*.70,c.h,[[0,'rgba(255,249,244,.75)'],[.44,'rgba(255,255,255,.13)'],[1,'rgba(0,0,0,.40)']]);
+      ctx.stroke(island);
       const cover=new Path2D(island);
       if(g.coverHoles){
         const {cluster,circles}=g.coverHoles;
@@ -123,13 +195,36 @@
       }
     }
     for(const p of g.external)disc(ctx,p.x,p.y,p.r+g.clearance,state.body||defaults.body);
-    for(const lens of g.lenses)cameraLens(ctx,lens.x,lens.y,lens.r);
-    for(const {type,x,y,r} of g.sensors)disc(ctx,x,y,r,type==='flash'?'#f3e7bd':type==='mic'?'#52524e':'#34343a');
+    g.lenses.forEach((lens,i)=>cameraLens(ctx,lens,i,state.body||defaults.body));
+    for(const {type,x,y,r} of g.sensors) {
+      const stops=type==='flash'?[[0,'#f9f0d5'],[.30,'#e5d8bd'],[.51,'#d0c8bc'],[.79,'#e4e3df'],[1,'#8b8581']]:
+        type==='lidar'?[[0,'#202025'],[.82,'#131318'],[1,'#353339']]:[[0,'#151419'],[.72,'#25232a'],[1,'#7e7778']];
+      disc(ctx,x,y,r,gradient(ctx.createRadialGradient(x-r*.26,y-r*.30,0,x,y,r),stops));
+    }
   }
 
   function drawShell(ctx,g,state) {
-    ctx.fillStyle=state.rim||'#a39f91';ctx.fill(g.rim);
-    ctx.fillStyle=state.body||defaults.body;ctx.fill(g.face);
+    const body=state.body||defaults.body;
+    const tint=state.rim||'#b4b2ae';
+    ctx.fillStyle=state.base==='transparent'?clearRim(state,tint):(state.rim||state.base||body);ctx.fill(g.rim);
+    ctx.fillStyle=stripLight(ctx,g.x,0,g.w*.80,g.h*.44,[[0,'rgba(255,245,237,.62)'],[.12,'rgba(255,244,235,.28)'],
+      [.28,'rgba(0,0,0,.24)'],[.52,'rgba(255,255,255,.32)'],[.75,'rgba(0,0,0,.32)'],[1,'rgba(255,246,236,.24)']]);
+    ctx.fill(g.rim);
+    ctx.fillStyle=body;ctx.fill(g.face);
+    ctx.fillStyle=stripLight(ctx,g.x,0,g.w,g.h*.50,[[0,'rgba(255,245,240,.18)'],[.37,'rgba(255,255,255,.035)'],[1,'rgba(0,0,0,.12)']]);
+    ctx.fill(g.face);
+    const glass=rearGlass(g);
+    if(glass&&state.base==='transparent'){
+      ctx.fillStyle=body;ctx.fill(glass);
+      ctx.fillStyle=stripLight(ctx,g.x,0,g.w,g.h,[[0,'rgba(255,249,244,.15)'],[.24,'rgba(255,245,239,.075)'],[.48,'rgba(0,0,0,.06)'],[1,'rgba(0,0,0,.24)']]);ctx.fill(glass);
+      ctx.strokeStyle='rgba(25,20,24,.23)';ctx.lineWidth=.75;ctx.stroke(glass);
+      const mark=g.device.rearMark;
+      if(mark){
+        const x=(WIDTH-g.bodyW)/2+(mark.x-mark.width/2)*g.unit;
+        const y=(HEIGHT-g.bodyH)/2+(mark.y-mark.height/2)*g.unit;
+        ctx.drawImage(backMark(body),x,y,mark.width*g.unit,mark.height*g.unit);
+      }
+    }
   }
 
   let matteGrain;
@@ -148,12 +243,19 @@
     return ctx.createPattern(matteGrain,'repeat');
   }
   function finish(ctx,g,state) {
-    if(!['matte','soft','holo','pearl'].includes(state.finish))return;
     ctx.save();ctx.clip(g.printable,'evenodd');
     if(state.finish==='matte'||state.finish==='soft'){
       ctx.globalAlpha=state.finish==='matte'?.30:.18;ctx.fillStyle=matteTexture(ctx);
-    }else ctx.fillStyle=state.finish==='holo'?'rgba(168,159,198,.14)':'rgba(241,225,203,.15)';
-    ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.restore();
+      ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.globalAlpha=1;
+    }
+    const soft=['gloss','clear'].includes(state.finish)?.13:.045;
+    let stops=[[0,'rgba(255,253,247,'+soft+')'],[.25,'rgba(255,255,255,.015)'],[.60,'rgba(255,255,255,0)'],[1,'rgba(19,16,21,.07)']];
+    if(state.finish==='holo')stops=[[0,'rgba(167,193,224,.20)'],[.32,'rgba(203,169,215,.18)'],[.64,'rgba(155,206,197,.11)'],[1,'rgba(239,192,177,.13)']];
+    if(state.finish==='pearl')stops=[[0,'rgba(253,227,204,.23)'],[.45,'rgba(255,248,244,.06)'],[1,'rgba(173,163,192,.12)']];
+    ctx.fillStyle=stripLight(ctx,g.x,0,g.w,g.h*.55,stops);ctx.fillRect(0,0,WIDTH,HEIGHT);
+    ctx.restore();
+    ctx.lineWidth=.85;ctx.strokeStyle=stripLight(ctx,g.x,0,g.w,g.h*.42,
+      [[0,'rgba(255,253,248,.85)'],[.28,'rgba(255,255,255,.12)'],[.65,'rgba(53,41,45,.26)'],[1,'rgba(255,255,255,.32)']]);ctx.stroke(g.face);
   }
 
   function form(shape, w, h) {
@@ -378,6 +480,8 @@
       ctx.setTransform(scale,0,0,scale,-rect.x*scale,-rect.y*scale);this.paint(ctx,state,mock?'mock':'art',false);
       return canvas.toDataURL('image/png');
     }
+    getLensOptic(index) {return lensOptic(index);}
+    getBackMark(body) {return backMark(body);}
     getModelMetrics(state=this.state) {
       return geometry(state);
     }
@@ -390,7 +494,7 @@
       surface.width=WIDTH*3;surface.height=HEIGHT*3;
       const ctx=surface.getContext('2d');ctx.scale(3,3);
       const g=geometry(state);
-      ctx.clip(g.printable,'evenodd');visible.forEach(l=>paintLayer(ctx,l));finish(ctx,g,state);
+      ctx.clip(g.printable,'evenodd');visible.forEach(l=>paintLayer(ctx,l));
       return surface;
     }
     drawSelection(ctx) {

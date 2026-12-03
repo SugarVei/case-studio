@@ -1,12 +1,14 @@
 # 壳作 · Case Studio
 
-在手机或电脑上设计一只 iPhone 手机壳。可以选透明或彩色壳底，把照片填进爱心、星形和拍立得相框，也可以叠加贴纸、文字和手绘笔迹。点画布底部工具栏右侧的「3D」，可在只读预览中旋转壳体、切换装机或空壳，查看镜头开孔、指环和支架。点「2D」返回当前作品继续编辑。
+在手机或电脑上设计一只 iPhone 手机壳。可以选透明或彩色壳底，把照片填进爱心、星形和拍立得相框，也可以叠加贴纸、文字和手绘笔迹。点画布上方的「3D」，可在只读预览中旋转壳体、切换装机或空壳，查看镜头开孔、指环和支架。点「2D」返回当前作品继续编辑。
 
 [打开在线设计器](https://works.sugarv.mom/case-studio/) · [下载离线网页版和 GLB 模型](https://github.com/SugarVei/case-studio/releases/latest)
 
 ## 款式与导出
 
-19 款模板覆盖 20 张参考照片。历史模型包按原图编号 01–20 排列，第 13 和 14 号分别是同款竖纹透明壳的装机和空壳状态。编辑器提供 iPhone 17、17 Pro、17 Pro Max、17e、Air、18 Pro 和 18 Pro Max。2D 和 3D 以平涂显示作品，GLB 使用无灯光材质并以米为单位导出。
+19 款模板覆盖 20 张参考照片。历史模型包按原图编号 01–20 排列，第 13 和 14 号分别是同款竖纹透明壳的装机和空壳状态。编辑器提供 iPhone 17、17 Pro、17 Pro Max、17e、Air、18 Pro 和 18 Pro Max。iPhone 18 Pro 和 Pro Max 的屏幕分别为 6.3 和 6.9 英寸，机身可选勃艮第红、冰川蓝、银色和黑色。[配色与产品展示参考](https://works.sugarv.mom/iphone-18-pro-design-system/)
+
+2D 编辑和上壳效果图显示机身、壳边与镜头反光。3D 预览通过棚灯和环境反射区分金属、玻璃及不同壳面质感，GLB 导出保留材质参数，模型单位为米。
 
 机身宽、高、厚、实体按键中心和后摄圆形部件采用 [Apple 官方机械工程图](https://developer.apple.com/accessories/dimensional-drawings/)。相机控制采用独立按键和壳体贯穿开口。圆角、部分摄像头凸台外轮廓和保护壳结构是预览近似值。外壳生产需核对公差、按键操作和光学避让。[Apple 外壳设计指南](https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=30)
 

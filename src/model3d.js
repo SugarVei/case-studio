@@ -38,8 +38,19 @@
     const m=new T.Mesh(geo,material);m.name=name;m.position.set(x,y,z);parent.add(m);return m;
   }
   function slab(parent,name,shape,material,z,depth,bevel=0,x=0,y=0) {
-    const geo=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:name==='配件主体'?28:12,steps:1});
+    const geo=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:name==='配件主体'?28:18,steps:1});
     return mesh(parent,name,geo,material,x,y,z);
+  }
+  // A low crown in the optical normals rolls the reflected strip across the face.
+  // Vertex positions and print UVs stay on the dimensioned design plane.
+  function polishFace(mesh,w,h,amount) {
+    const {position,normal}=mesh.geometry.attributes;
+    for(let i=0;i<normal.count;i++){
+      if(normal.getZ(i)<.999)continue;
+      const nx=position.getX(i)*2/w*amount,ny=position.getY(i)*2/h*amount*.70;
+      normal.setXYZ(i,nx,ny,Math.sqrt(Math.max(0,1-nx*nx-ny*ny)));
+    }
+    return mesh;
   }
   function flat(parent,name,shape,material,z,w,h,x=0,y=0) {
     const geo=new T.ShapeGeometry(shape,18),uv=geo.attributes.uv,pos=geo.attributes.position;
@@ -84,62 +95,116 @@
       lowerRail(p,x,y,radius);return p.getPoints(14);
     }
     const railBand=(profile,name)=>{
-      const outer=profile(w,h,r),inner=profile(w-2*thick,h-2*thick,r-thick);
-      const shape=new T.Shape([...outer,...inner.reverse()]);shape.closePath();
-      slab(group,name,shape,material,caseBack(g)-depth,depth);
+      const rear=caseBack(g),front=rear-depth;
+      // Sweep a rounded TPU section along the rails. Open ends meet the cutout
+      // bridges directly, so internal caps cannot show through the clear plastic.
+      const section=[[.44,front],[.13,front+thick*.10],[.024,front+thick*.27],[0,front+thick*.50],
+        [0,rear-thick*.50],[.035,rear-thick*.28],[.15,rear-thick*.095],[.42,rear],
+        [.72,rear],[.92,rear-thick*.12],[1,rear-thick*.35],[1,front+thick*.34],
+        [.92,front+thick*.10],[.69,front],[.44,front]];
+      const rails=section.map(([fraction,z])=>{
+        const inset=fraction*thick;
+        return {z,points:profile(w-2*inset,h-2*inset,r-inset)};
+      });
+      const n=rails[0].points.length,geo=new T.PlaneGeometry(1,1,n-1,rails.length-1);
+      const position=geo.attributes.position,indices=[];
+      rails.forEach(({z,points},row)=>points.forEach(({x,y},col)=>{
+        const at=row*n+col;position.setXYZ(at,x,y,z);
+        if(row+1<rails.length&&col+1<n)indices.push(at,at+1,at+n,at+1,at+n+1,at+n);
+      }));
+      geo.setIndex(indices);geo.computeVertexNormals();
+      mesh(group,name,geo,material);
     };
+    function removeEndCaps(bridge,halfWidth) {
+      const geo=bridge.geometry,pos=geo.attributes.position,normal=geo.attributes.normal,keep=[];
+      for(let i=0;i<pos.count;i+=3){
+        if(Math.abs(normal.getX(i))>.995&&Math.abs(Math.abs(pos.getX(i))-halfWidth)<.04)continue;
+        keep.push(i,i+1,i+2);
+      }
+      geo.clearGroups();geo.setIndex(keep);
+    }
     railBand(rail,'保护壳 · 环形侧壁');
     if(camera){
       railBand(tail,'保护壳 · 相机控制下方侧壁');
       const cutout=contour(join*2,depth,.01);
       roundHole(cutout,slotLength,slotWidth,Math.min(2*unit,slotWidth/2));
       const side=slab(group,'保护壳 · 相机控制开口',cutout,material,0,thick,0,-w/2+thick,camera.y);
-      side.position.z=caseBack(g)-depth/2;
+      removeEndCaps(side,join);side.position.z=caseBack(g)-depth/2;
       side.quaternion.setFromRotationMatrix(sideMatrix(camera.normalX));
     }
-    const bottom=contour(gate*2+.4,depth,1);
+    const bottom=contour(gate*2,depth,.01);
     roundHole(bottom,10.5*unit,3.40*unit,1.6*unit,0,depth/2-caseBack(g));
     for(const side of [-1,1]){
       for(let i=0;i<5;i++)bottom.holes.push(circlePath(side*(8.25+2*i)*unit,depth/2-caseBack(g),.60*unit));
     }
     const wall=slab(group,'底边 · 贯穿接口与扬声器孔',bottom,material,0,thick,0,0,-h/2+thick);
-    wall.position.z=caseBack(g)-depth/2;wall.rotation.x=Math.PI/2;
+    removeEndCaps(wall,gate);wall.position.z=caseBack(g)-depth/2;wall.rotation.x=Math.PI/2;
   }
 
-  let screenCanvas;
-  function screenArtwork() {
-    if(screenCanvas)return screenCanvas;
-    const canvas=document.createElement('canvas');canvas.width=420;canvas.height=860;
-    const c=canvas.getContext('2d');
-    c.fillStyle='#202b38';c.fillRect(0,0,420,860);
-    for(const [color,x,y,rx,ry,angle] of [
-      ['#53666a',80,390,183,286,-.62],
-      ['#9aaeab',92,355,102,218,-.62],
-      ['#6a7187',314,600,210,282,.57],
-      ['#c2b2a2',316,644,120,190,.57],
-    ]){
-      c.fillStyle=color;
-      c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fill();
+  // A continuous ribbon, colored to the selected handset, sits under the screen glass.
+  let cachedScreen;
+  function screenArtwork(body) {
+    const color=hex(body,'#51323a');
+    if(cachedScreen?.color===color)return cachedScreen.canvas;
+    const canvas=document.createElement('canvas');canvas.width=660;canvas.height=1380;
+    const c=canvas.getContext('2d'),tone=new T.Color(color);
+    const shade=(scale,lift=0)=>{
+      const tinted=tone.clone().multiplyScalar(scale).lerp(new T.Color('#e3d5d5'),lift);
+      return '#'+tinted.getHexString();
+    };
+    c.scale(2,2);c.fillStyle=shade(.19);c.fillRect(0,0,330,690);
+    for(let i=-1;i<6;i++){
+      const y=i*135+50, bend=i%2===0?1:-1;
+      c.save();
+      if(bend<0){c.translate(330,0);c.scale(-1,1);}
+      const ribbon=new Path2D();
+      ribbon.moveTo(-12,y+132);ribbon.bezierCurveTo(-8,y+52,28,y+28,111,y+28);
+      ribbon.lineTo(241,y+28);ribbon.bezierCurveTo(307,y+28,331,y-9,336,y-55);
+      const rim=new Path2D(ribbon);
+      ribbon.lineTo(336,y+137);ribbon.lineTo(-12,y+137);ribbon.closePath();
+      const light=c.createLinearGradient(0,y+15,20,y+141);
+      light.addColorStop(0,shade(1,.20));light.addColorStop(.21,shade(1.1,.11));
+      light.addColorStop(.56,shade(.52));light.addColorStop(1,shade(.19));
+      c.fillStyle=light;c.fill(ribbon);
+      const glint=c.createLinearGradient(0,y,334,y);glint.addColorStop(0,shade(.75,.11));
+      glint.addColorStop(.35,shade(1,.47));glint.addColorStop(.64,shade(1,.24));glint.addColorStop(1,shade(.34));
+      c.strokeStyle=glint;c.lineWidth=1.1;c.stroke(rim);c.restore();
     }
-    screenCanvas=canvas;return screenCanvas;
+    cachedScreen={color,canvas};return canvas;
   }
-  function screenTexture(){return texture(screenArtwork());}
-  function addPhone(phone,g,state,parts) {
+  function addPhone(phone,g,state,parts,engine) {
     const {device,unit,bodyW:w,bodyH:h,bodyDepth:d}=g;
-    const radius=device.corner*unit,bodyColor=hex(state.body,'#cbc7b9');
-    const metal=mat(bodyColor),bezel=mat('#101319');
-    slab(phone,'机身 · 中框',contour(w,h,radius),metal,-d/2,d);
+    const radius=device.corner*unit,bodyColor=hex(state.body,'#51323a');
+    const metal=mat(bodyColor,.62,.31),bezel=mat('#111114',.1,.19);
+    const round=.80*unit;
+    polishFace(slab(phone,'机身 · 中框',contour(w-2*round,h-2*round,radius-round),metal,-d/2+round,d-2*round,round),w,h,.105);
+    // The glass and anodized aluminum share a pigment, but different roughness.
+    if(device.pro&&g.cam){
+      const gap=2.65*unit,top=g.cam.y+g.cam.h+1.25*unit,bottom=g.h-gap;
+      const glassH=bottom-top,glassW=g.w-2*gap;
+      polishFace(slab(phone,'机背 · 同色玻璃',contour(glassW,glassH,g.r-gap),
+        mat(bodyColor,.28,.35),d/2-.06,.10,.12,0,305-(top+bottom)/2),glassW,glassH,.25);
+      const mark=device.rearMark;
+      if(mark){
+        const markW=mark.width*unit,markH=mark.height*unit;
+        const pigment=mat('#ffffff',.48,.24,{map:texture(engine.getBackMark(bodyColor)),alphaTest:.45});
+        flat(phone,'机背 · Apple 标志',contour(markW,markH,.01),pigment,d/2+.21,
+          markW,markH,mark.x*unit-w/2,h/2-mark.y*unit);
+      }
+    }
+    slab(phone,'前玻璃边缘',contour(w-1.35*unit,h-1.35*unit,radius-.68*unit),bezel,-d/2-.045,.04);
+    const wallpaper=new T.MeshBasicMaterial({map:texture(screenArtwork(bodyColor)),toneMapped:false});
     const [screenW,screenH]=device.display.map(value=>value*unit);
     const screen=contour(screenW,screenH,radius-2.1*unit);
     if(device.notch){
       const [notchW,notchH]=device.notch.map(value=>value*unit);
       const cut=contour(notchW,notchH,notchH*.35);
       // The notch joins the upper edge of the active screen.
-      const display=flat(phone,'屏幕玻璃与壁纸',screen,mat('#fff',0,1,{map:screenTexture()}),-d/2-.07,screenW,screenH);
+      const display=flat(phone,'屏幕玻璃与壁纸',screen,wallpaper,-d/2-.07,screenW,screenH);
       display.rotation.y=Math.PI;
       slab(phone,'屏幕 · 刘海',cut,bezel,-d/2-.16,.08,0,0,screenH/2-notchH/2);
     }else{
-      const glass=flat(phone,'屏幕玻璃与壁纸',screen,mat('#fff',0,1,{map:screenTexture()}),-d/2-.07,screenW,screenH);
+      const glass=flat(phone,'屏幕玻璃与壁纸',screen,wallpaper,-d/2-.07,screenW,screenH);
       glass.rotation.y=Math.PI;
       const [width,center,height]=device.island.map(value=>value*unit);
       slab(phone,'屏幕 · 前置感应器',contour(width,height,height/2),bezel,-d/2-.16,.08,0,0,h/2-center);
@@ -148,52 +213,65 @@
     socket.rotation.x=-Math.PI/2;
     for(const button of g.sideButtons){
       const key=slab(phone,button.name,contour(button.length,button.width,button.width/2),
-        mat(button.camera?'#292e35':'#797a75'),0,Math.max(.08,button.protrusion),0,
+        button.camera?mat('#28282c',.24,.25):metal,0,Math.max(.08,button.protrusion),0,
         button.normalX*(w/2-(button.camera?.07:0)),button.y);
       key.quaternion.setFromRotationMatrix(sideMatrix(button.normalX));
     }
     const c=g.cam,plateTop=d/2+device.back.plateauRise*unit;
     if(c){
       const [x,y]=cc(c.x+c.w/2,c.y+c.h/2);
-      slab(phone,'摄像头凸台',contour(c.w,c.h,c.r),metal,d/2,plateTop-d/2,0,x,y);
+      const bevel=.44*unit;
+      polishFace(slab(phone,'摄像头凸台',contour(c.w-2*bevel,c.h-2*bevel,c.r-bevel),metal,
+        d/2+bevel,plateTop-d/2-2*bevel,bevel,x,y),c.w,c.h,.16);
       if(g.cameraSrc&&!g.coverHoles)parts.cameraFace=flat(phone,'镜头台贴画',contour(c.w,c.h,c.r),
         mat('#fff',0,1,{transparent:true}),plateTop+.08,c.w,c.h,x,y);
     }
     const glassTop=d/2+device.back.glassRise*unit;
-    const barrel=mat('#444b56'),ring=mat('#818891'),pupil=mat('#0a101b'),lensColor=mat('#26354d');
+    const barrel=mat(bodyColor,.78,.24),blackRing=mat('#1e1c20',.52,.25);
     g.lenses.forEach(({x,y,r},i)=>{
-      const [cx,cy]=cc(x,y),tag='镜头 '+(i+1);
-      cylinder(phone,tag+' · 底座',r,glassTop-plateTop,barrel,cx,cy,(glassTop+plateTop)/2);
-      cylinder(phone,tag+' · 镜圈',r*.94,.16,ring,cx,cy,glassTop-.08);
-      cylinder(phone,tag+' · 镜面',r*.80,.10,lensColor,cx,cy,glassTop+.015);
-      cylinder(phone,tag+' · 光圈',r*.49,.10,pupil,cx,cy,glassTop+.045);
+      const [cx,cy]=cc(x,y),tag='镜头 '+(i+1),tube=r*.042;
+      cylinder(phone,tag+' · 镜筒',r,glassTop-plateTop-tube,barrel,cx,cy,(glassTop+plateTop-tube)/2);
+      mesh(phone,tag+' · 切削金属环',new T.TorusGeometry(r-tube,tube,12,80),barrel,cx,cy,glassTop-tube);
+      cylinder(phone,tag+' · 黑色密封环',r*.92,tube,blackRing,cx,cy,glassTop-tube);
+      const shape=new T.Shape();shape.absarc(0,0,r*.836,0,2*Math.PI,false);
+      const optics=mat('#ffffff',.04,.22,{map:texture(engine.getLensOptic(i)),envMapIntensity:.26});
+      flat(phone,tag+' · 镀膜光学镜面',shape,optics,glassTop-.40*tube,r*1.672,r*1.672,cx,cy);
     });
     for(const sensor of g.sensors){
       const [x,y]=cc(sensor.x,sensor.y),z=g.external.includes(sensor)?d/2:plateTop;
-      const color=sensor.type==='flash'?'#f3e7bd':sensor.type==='mic'?'#52524e':'#34343a';
-      cylinder(phone,sensor.type,sensor.r,.24,mat(color),x,y,z+.1);
+      const flash=sensor.type==='flash';
+      cylinder(phone,sensor.type,sensor.r,.24,mat(flash?'#d8d5cb':'#15151a',flash?.22:.10,flash?.28:.38),x,y,z+.1);
+      if(flash){
+        cylinder(phone,'闪光灯 · 菲涅尔透镜',sensor.r*.79,.06,mat('#e6e2d8',.09,.26),x,y,z+.24);
+        cylinder(phone,'闪光灯 · 发光芯',sensor.r*.40,.05,mat('#d6c4a3',.14,.35),x,y,z+.29);
+      }
     }
   }
 
   function addCase(group,g,state,parts) {
-    const clear=state.base==='transparent',lightRim=!state.rim||parseInt(state.rim.slice(1,3),16)>160;
-    const shell=mat(hex(state.rim,clear?'#c5c9c8':hex(state.base,'#b4b4a9')),0,1,
-      {transparent:clear&&lightRim,opacity:clear&&lightRim?.72:1});
+    const clear=state.base==='transparent',lightRim=!HEX.test(state.rim)||parseInt(state.rim.slice(1,3),16)>160;
+    const roughness={matte:.72,soft:.64,holo:.26,pearl:.34,gloss:.23,clear:.18}[state.finish]??.36;
+    const translucent=clear&&lightRim;
+    const rimColor=new T.Color(hex(state.rim,clear?'#cdd0ce':hex(state.base,'#b4b4a9')));
+    if(translucent)rimColor.multiplyScalar(.52);
+    const shell=mat(rimColor,.06,roughness,{transparent:translucent,opacity:translucent?.32:1,depthWrite:!translucent});
     bumper(group,g,shell);
     const back=contour(g.w-1.6,g.h-1.6,g.r-.8),z=caseBack(g);
     const c=g.cam,o=g.cameraOpening;
     if(o)roundHole(back,o.w,o.h,o.r,...cc(o.x+o.w/2,o.y+o.h/2));
     for(const p of g.external)back.holes.push(circlePath(...cc(p.x,p.y),p.r+g.clearance));
-    const plateMat=mat(clear?'#e2eaeb':hex(state.base,'#cfccc2'),0,1,{transparent:clear,opacity:clear?.23:1,depthWrite:!clear});
+    const pearlescent=state.finish==='holo'||state.finish==='pearl';
+    const plateMat=mat(clear?(state.finish==='holo'?'#d3cced':'#edf0ee'):hex(state.base,'#cfccc2'),
+      pearlescent?.19:.015,roughness,{transparent:clear,opacity:clear?.047:1,depthWrite:!clear});
     slab(group,'壳背 · 镂空保护面板',back,plateMat,g.bodyDepth/2+.12,z-g.bodyDepth/2-.12);
-    const ink=flat(group,'DIY 印花',back,mat('#fff',0,1,{transparent:true,side:clear?T.DoubleSide:T.FrontSide,
+    const ink=flat(group,'DIY 印花',back,mat('#fff',0,Math.max(.34,roughness),{transparent:true,side:clear?T.DoubleSide:T.FrontSide,
       depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),z+.12,300,610);
     ink.renderOrder=3;
     if(o){
       const [x,y]=cc(o.x+o.w/2,o.y+o.h/2),guard=.42*g.unit;
       const lip=contour(o.w+guard*2,o.h+guard*2,o.r+guard);roundHole(lip,o.w,o.h,o.r);
-      slab(group,'相机防撞凸缘',lip,mat(hex(state.cameraRim,hex(state.rim,'#999d99'))),
-        z,.65*g.unit,0,x,y);
+      const lipMat=!state.cameraRim&&translucent?shell:mat(hex(state.cameraRim,hex(state.rim,'#999d99')),.17,roughness);
+      slab(group,'相机防撞凸缘',lip,lipMat,z+.20,.65*g.unit-.40,.20,x,y);
       if(g.coverHoles){
         const shield=contour(c.w,c.h,c.r);
         const {cluster,circles}=g.coverHoles;
@@ -208,7 +286,8 @@
     }
     // The ordinary controls have raised covers. Camera Control is exposed
     // through the separate side opening, with its flush key on the phone.
-    const keyFinish=mat(new T.Color(hex(state.rim,'#838681')).multiplyScalar(.68));
+    const keyFinish=translucent?mat(rimColor,.12,.29,{transparent:true,opacity:.50,depthWrite:false}):
+      mat(new T.Color(hex(state.rim,'#838681')).multiplyScalar(.68),.12,.36);
     for(const button of g.sideButtons.filter(control=>!control.camera)){
       const key=slab(group,button.name,contour(button.length,button.width,button.width/2),
         keyFinish,0,button.protrusion,0,button.normalX*(g.w/2),button.y);
@@ -277,26 +356,24 @@
     });gs.forEach(x=>x.dispose());ms.forEach(x=>x.dispose());ts.forEach(x=>x.dispose());
   }
 
-  function useUnlitMaterials(root) {
-    const replacements=new Map();
-    function unlit(source) {
-      if(!source||source.isMeshBasicMaterial)return source;
-      if(!replacements.has(source)){
-        replacements.set(source,new T.MeshBasicMaterial({
-          name:source.name,color:source.color,map:source.map,side:source.side,
-          transparent:source.transparent,opacity:source.opacity,alphaTest:source.alphaTest,
-          depthWrite:source.depthWrite,depthTest:source.depthTest,vertexColors:source.vertexColors,
-          polygonOffset:source.polygonOffset,polygonOffsetFactor:source.polygonOffsetFactor,
-          polygonOffsetUnits:source.polygonOffsetUnits,toneMapped:false,
-        }));
-      }
-      return replacements.get(source);
+  function studioLighting(scene,renderer) {
+    // Reflect long softboxes in the rounded edges; keep them outside the editable model and its export.
+    const studio=new T.Scene(),boxes=[];
+    studio.background=new T.Color('#333235');
+    for(const [x,y,z,w,h,intensity] of [[-5,3,3,2.8,7.6,5.8],[4,1,-2,1.45,6.6,4.6],[.8,5,1,4.1,1.4,3.1]]){
+      const panel=new T.Mesh(new T.BoxGeometry(w,h,.04),new T.MeshBasicMaterial({color:new T.Color(intensity,intensity,intensity)}));
+      panel.position.set(x,y,z);panel.lookAt(0,0,0);studio.add(panel);boxes.push(panel);
     }
-    root.traverse(node=>{
-      if(!node.isMesh)return;
-      node.material=Array.isArray(node.material)?node.material.map(unlit):unlit(node.material);
-    });
-    replacements.forEach((_,source)=>source.dispose());
+    const filter=new T.PMREMGenerator(renderer);
+    let reflection;
+    try{reflection=filter.fromScene(studio,.025,.1,30,{size:128});}
+    finally{filter.dispose();for(const box of boxes){box.geometry.dispose();box.material.dispose();}}
+    scene.environment=reflection.texture;
+    scene.add(new T.HemisphereLight(0xfff6f1,0xb4bbc9,1.05));
+    for(const [color,power,x,y,z] of [[0xfff8f2,1.94,-5,7,8],[0xe9edf6,.91,5,2,-3],[0xfff7f0,.44,4,-2,4]]){
+      const light=new T.DirectionalLight(color,power);light.position.set(x,y,z);scene.add(light);
+    }
+    return reflection;
   }
 
   async function construct(engine) {
@@ -305,14 +382,13 @@
     const root=new T.Group(),phone=new T.Group(),shell=new T.Group();
     root.name=g.device.name+' · DIY 手机壳';root.userData={device:g.device.name,millimetersPerUnit:1/g.unit};phone.name='手机';shell.name='手机壳';root.add(phone,shell);
     try{
-      addPhone(phone,g,state,parts);
+      addPhone(phone,g,state,parts,engine);
       const ink=addCase(shell,g,state,parts);
       const jobs=[engine.exportSurface(state).then(surface=>{ink.material.map=texture(surface);ink.material.needsUpdate=true;}),addSolids(shell,state,g)];
       if(parts.cameraFace)jobs.push(picture(g.cameraSrc,Math.ceil(g.cam.w*3),Math.ceil(g.cam.h*3)).then(t=>{parts.cameraFace.material.map=t;parts.cameraFace.material.needsUpdate=true;}));
       if(window.CaseAccessoryMeshes)jobs.push(Promise.resolve(window.CaseAccessoryMeshes(T,state,g)).then(group=>{if(group?.isObject3D)shell.add(group);}));
       const failed=(await Promise.allSettled(jobs)).find(result=>result.status==='rejected');
       if(failed)throw failed.reason;
-      useUnlitMaterials(root);
       return {root,phone,shell};
     }catch(e){freeTree(root);throw e;}
   }
@@ -332,13 +408,16 @@
     try{model=await construct(engine);}
     catch(e){renderer.dispose();renderer.forceContextLoss();throw e;}
     const {root,phone}=model;scene.add(root);
-    renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setClearColor(0x000000,0);
+    let reflection;
+    try{reflection=studioLighting(scene,renderer);}
+    catch(e){freeTree(root);renderer.dispose();renderer.forceContextLoss();throw e;}
+    renderer.setClearColor(0x000000,0);
     const cv=renderer.domElement;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;';
     if(getComputedStyle(container).position==='static')container.style.position='relative';
     cv.tabIndex=0;cv.setAttribute('aria-label','三维手机壳。拖动旋转，双指缩放和平移，Shift 拖动平移，方向键转动，Home 复位。');container.append(cv);
     const bbox=new T.Box3().setFromObject(root),extents=bbox.getSize(new T.Vector3()),center=bbox.getCenter(new T.Vector3());center.z=0;
     const rotatedCenter=new T.Vector3();
-    let yaw=-22,pitch=10,zoom=1,panX=0,panY=0,auto=false,disposed=false,lost=false,frame=0,prev=0,pending=true,installed=true;
+    let yaw=32,pitch=12,zoom=1,panX=0,panY=0,auto=false,disposed=false,lost=false,frame=0,prev=0,pending=true,installed=true;
     const pointers=new Map();let pinchDistance=0,mid=null,dragPan=false;
     const view=()=>({yaw,pitch,zoom,panX,panY});
     function draw(){
@@ -357,7 +436,7 @@
     }
     function dirty(){pending=true;if(!frame&&!disposed&&!lost)frame=requestAnimationFrame(tick);}
     function changed(){yaw%=360;pitch%=360;zoom=limit(zoom,.55,2.8);panX=limit(panX,-container.clientWidth*.46,container.clientWidth*.46);panY=limit(panY,-container.clientHeight*.46,container.clientHeight*.46);dirty();onViewChange?.(view());}
-    function reset(){yaw=-22;pitch=10;zoom=1;panX=panY=0;changed();}
+    function reset(){yaw=32;pitch=12;zoom=1;panX=panY=0;changed();}
     const position=e=>({x:e.clientX,y:e.clientY});
     function pair(){const [a,b]=[...pointers.values()];return {d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
     function down(e){
@@ -388,18 +467,23 @@
     cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
     cv.addEventListener('wheel',wheel,{passive:false});cv.addEventListener('keydown',keys);cv.addEventListener('webglcontextlost',contextLost);
     cv.addEventListener('contextmenu',e=>e.preventDefault());
-    function resize(){renderer.setSize(Math.max(container.clientWidth,20),Math.max(container.clientHeight,20),false);dirty();}
+    function resize(){
+      const w=Math.max(container.clientWidth,20),h=Math.max(container.clientHeight,20);
+      const target=Math.max(1.35,Math.min(2,window.devicePixelRatio||1));
+      renderer.setPixelRatio(Math.min(target,Math.sqrt(2300000/(w*h))));
+      renderer.setSize(w,h,false);dirty();
+    }
     const ro=new ResizeObserver(resize);ro.observe(container);resize();draw();changed();
     return {reset,setAngle(v){yaw=finite(v,0);changed();},setPitch(v){pitch=finite(v,0);changed();},
       zoomBy(f){zoom*=finite(f,1);changed();},setAuto(v){auto=Boolean(v);prev=0;dirty();},
       setInstalled(v){installed=Boolean(v);phone.visible=installed;dirty();},get installed(){return installed;},
       getView:view,exportGLB(){return exportModel(root);},
       dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();
-        cv.removeEventListener('webglcontextlost',contextLost);freeTree(root);scene.clear();
+        cv.removeEventListener('webglcontextlost',contextLost);freeTree(root);scene.environment=null;reflection.dispose();scene.clear();
         renderer.dispose();renderer.forceContextLoss();cv.remove();}
     };
   }
-  window.Case3D={create,screenPreview:()=>screenArtwork().toDataURL(),async exportGLB(engine,{installed=true}={}){
+  window.Case3D={create,screenPreview:body=>screenArtwork(body).toDataURL(),async exportGLB(engine,{installed=true}={}){
     const {root,phone}=await construct(engine);phone.visible=installed;
     try{return await exportModel(root);}finally{freeTree(root);}
   }};

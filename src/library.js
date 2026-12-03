@@ -226,7 +226,7 @@
   .cl-screen{position:relative;border:1px solid #0c0d0e;background:#202b38 center/cover no-repeat;overflow:hidden}
   .cl-screen::before{content:'';position:absolute;top:var(--sensor-top);left:50%;transform:translateX(-50%);width:var(--sensor-width);height:var(--sensor-height);border-radius:50px;background:#0c0d0e}
   .cl-screen.notch::before{border-radius:0 0 8px 8px}
-  .cl-edge{left:0;top:0;transform-origin:0 0}.cl-edge-key{position:absolute;left:50%;transform:translateX(-50%);border-radius:4px;background:#737972;border:1px solid #4e534f}
+  .cl-edge{left:0;top:0;transform-origin:0 0;background-image:linear-gradient(90deg,#ffffff59,transparent 18%,#0000001f 76%,#ffffff4d)}.cl-edge-key{position:absolute;left:50%;transform:translateX(-50%);border-radius:4px;background:#737972;border:1px solid #4e534f}
   .cl-edge-key.camera{background:#292e32;border-color:#4e5357}
   @media (max-width:600px) {
     dialog.cl-modal,dialog.cl-modal.cl-wide {
@@ -463,7 +463,7 @@
       const stage=el('div','cl-stage'),model=el('div','cl-model'),img=el('img','cl-back');img.alt='包含机身、壳边和镜头开孔的成品背面效果';img.draggable=false;
       const state=engine.getState();
       const {w:logicalWidth,h:logicalHeight,x:inset,r:cornerRadius,unit,depth,sideButtons,device}=engine.getModelMetrics(state);
-      const rim=[state.rim,state.base].find(color=>/^#[\da-f]{6}$/i.test(color)) || '#a9acaa';
+      const rim=[state.rim,state.base,state.body].find(color=>/^#[\da-f]{6}$/i.test(color)) || '#a9acaa';
       model.style.aspectRatio=logicalWidth+'/'+logicalHeight;
       const front=el('div','cl-front');front.setAttribute('aria-hidden','true');
       if(/^#[\da-f]{6}$/i.test(state.body))front.style.backgroundColor=state.body;
@@ -478,7 +478,7 @@
       screen.style.setProperty('--sensor-height',sensorH/displayH*100+'%');
       screen.style.setProperty('--sensor-top',sensorTop/displayH*100+'%');
       screen.classList.toggle('notch',Boolean(device.notch));
-      const wallpaper=window.Case3D?.screenPreview?.();
+      const wallpaper=window.Case3D?.screenPreview?.(state.body);
       if(wallpaper)screen.style.backgroundImage='url("'+wallpaper+'")';
       front.append(screen);
       const loading=el('span','cl-muted','正在生成效果图…');stage.append(loading);stage.setAttribute('aria-label',label.title);main.append(stage,status);
@@ -491,6 +491,7 @@
         yaw=n===360?360:(n%360+360)%360;
         const shown=Math.round(yaw);range.value=String(shown);angle.textContent=shown+'°';model.style.transform='rotateY('+yaw+'deg)';
       };
+      rotate(18);
       const turn=btn('自动旋转',()=>{if(frame)stop();else if(!reduce.matches){turn.textContent='暂停旋转';turn.setAttribute('aria-pressed','true');lastFrame=0;frame=requestAnimationFrame(tickFrame);}});
       turn.setAttribute('aria-pressed','false');
       const stop=()=>{cancelAnimationFrame(frame);frame=0;turn.textContent='自动旋转';turn.setAttribute('aria-pressed','false');};

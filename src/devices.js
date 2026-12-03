@@ -39,6 +39,8 @@
     const is18=series==='18',width=max?77.98:71.85;
     return {
       width,height:max?163.43:150.01,depth:8.75,corner:is18?13:13.2,
+      ...(is18?{displayInches:max?6.9:6.3,
+        rearMark:{x:max?39.10:36.03,y:max?97.51:91.20,width:16.32,height:20.04}}:{}),
       display:[max?(is18?72.86:72.88):66.57,max?158.31:144.73],
       island:[20.76,max?7.91:7.99,6.07],
       buttons:regular([34.28,48.43,62.63,55.53,max?111.82:98.40],max&&!is18?3.13:3.03),
