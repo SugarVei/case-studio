@@ -1,106 +1,170 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-  <meta name="theme-color" content="#141416">
+  <meta name="theme-color" id="themeColorMeta" content="#f5f4f0">
   <title>壳作 · Case Studio</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23623e4a'/%3E%3Crect x='13' y='6' width='17' height='28' rx='5' fill='none' stroke='white' stroke-width='2.5' transform='rotate(13 20 20)'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23c96442'/%3E%3Crect x='12' y='6.5' width='16' height='27' rx='4.5' fill='none' stroke='%23fffefb' stroke-width='2.2'/%3E%3Crect x='15' y='9.5' width='5' height='5.5' rx='1.4' fill='none' stroke='%23fffefb' stroke-width='1.8'/%3E%3C/svg%3E">
+  <script>
+    try {
+      const saved = localStorage.getItem('caseatelier.theme');
+      const theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+      document.documentElement.dataset.theme = theme;
+      document.getElementById('themeColorMeta').content = theme === 'dark' ? '#191816' : '#f5f4f0';
+    } catch {}
+  </script>
   <style>/*__CSS__*/</style>
 </head>
-<body>
+<body class="panel-open">
   <header class="topbar">
-    <h1 class="brand" aria-label="壳作 · Case Studio">
-      <span class="mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.65">
-        <rect x="6" y="8" width="14" height="21" rx="4" transform="rotate(-14 13 18)"/>
-        <g transform="rotate(12 22 18)"><rect class="mark-face" x="14" y="5" width="15" height="25" rx="4"/><rect x="17" y="8" width="4" height="5" rx="1.5"/></g>
-      </svg></span>
-      <span class="brand-type" aria-hidden="true"><strong>壳作</strong><small>CASE STUDIO</small></span>
-    </h1>
-    <div class="document-info">
-      <label class="namewrap" title="修改作品名称">
-        <input id="title" value="未命名设计" maxlength="64" aria-label="作品名称" autocomplete="off" spellcheck="false">
-        <i data-icon="edit" aria-hidden="true"></i>
-      </label>
-      <span id="saveState" data-state="idle" role="status">正在读取本地设计</span>
-    </div>
-    <div class="history-tools" role="group" aria-label="编辑历史">
-      <button id="undo" class="icon-button" title="撤销" aria-label="撤销"><i data-icon="undo"></i></button>
-      <button id="redo" class="icon-button" title="重做" aria-label="重做"><i data-icon="redo"></i></button>
-    </div>
-    <nav class="head-actions" aria-label="作品操作">
-      <details id="fileMenu" open>
-        <summary class="bar-action icon-only" aria-label="更多作品操作" title="更多作品操作"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></summary>
-        <div class="menu-actions">
-          <button id="blank" class="bar-action" title="新建空白设计"><i data-icon="plus"></i>新建</button>
-          <button id="drafts" class="bar-action" title="草稿箱"><i data-icon="folder"></i>草稿箱</button>
-          <button id="save" class="bar-action" title="保存草稿"><i data-icon="save"></i>保存草稿</button>
-          <button id="guide" class="bar-action" aria-label="操作指南" title="操作指南"><i data-icon="help"></i><span>操作指南</span></button>
-        </div>
-      </details>
-      <span class="header-divider" aria-hidden="true"></span>
-      <button id="export" class="bar-action primary" aria-label="导出作品" title="导出作品"><i data-icon="download"></i><span>导出</span></button>
-    </nav>
-  </header>
-  <main class="workspace">
-    <nav class="tool-nav" aria-label="编辑工具">
-      <div class="tool-scroller">
-        <div id="tabs" role="group" aria-label="素材与工具"></div>
-        <div class="nav-divider" aria-hidden="true"></div>
-        <button id="templateTool" class="tooltab" aria-haspopup="dialog" aria-controls="inspirations"><i data-icon="panels"></i><span>模板</span></button>
-        <button id="layersTool" class="tooltab" aria-controls="options" aria-pressed="false"><i data-icon="layers"></i><span>图层</span></button>
+    <div class="topbar-left">
+      <h1 class="brand" aria-label="壳作 · Case Studio">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2.5" width="12" height="19" rx="3.4"/>
+            <rect x="8.6" y="5.2" width="4.4" height="4.6" rx="1.2"/>
+          </svg>
+        </span>
+        <span class="brand-type" aria-hidden="true"><strong>壳作</strong><em>Case Studio</em></span>
+      </h1>
+      <div class="document-info">
+        <label class="namewrap" title="修改作品名称">
+          <input id="title" value="未命名设计" maxlength="64" aria-label="作品名称" autocomplete="off" spellcheck="false">
+          <i data-icon="edit" aria-hidden="true"></i>
+        </label>
+        <span id="saveState" data-state="idle" role="status">正在读取本地设计</span>
       </div>
-    </nav>
+    </div>
+
+    <div class="topbar-center">
+      <div class="view-switch" role="group" aria-label="画布模式">
+        <button id="mode2d" type="button" aria-label="2D 编辑" aria-controls="editorStage" aria-pressed="true" title="2D 编辑"><svg class="view-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="M7 7.5h6M7 10.5h3"/></svg>2D<span>编辑</span></button>
+        <button id="preview" type="button" aria-label="3D 预览" aria-controls="previewStage" aria-pressed="false" title="3D 只读预览"><svg class="view-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 17 6.3v7.4l-7 3.8-7-3.8V6.3zM3 6.3l7 3.9 7-3.9M10 10.2v7.3"/></svg>3D<span>预览</span></button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button id="themeToggle" type="button" class="icon-button theme-btn" aria-label="切换深色模式" title="切换浅色 / 深色主题">
+        <i data-icon="moon"></i>
+      </button>
+      <div class="history-tools" role="group" aria-label="编辑历史">
+        <button id="undo" class="icon-button" title="撤销 (Ctrl+Z)" aria-label="撤销"><i data-icon="undo"></i></button>
+        <button id="redo" class="icon-button" title="重做 (Ctrl+Y)" aria-label="重做"><i data-icon="redo"></i></button>
+      </div>
+      <nav class="head-actions" aria-label="作品操作">
+        <button id="drafts" class="bar-action pill-subtle desktop-drafts" title="草稿箱"><i data-icon="folder"></i><span>草稿箱</span></button>
+        <details id="fileMenu" class="more-menu">
+          <summary class="bar-action icon-only" aria-label="更多作品操作" title="新建、保存快照与操作指南">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+          </summary>
+          <div class="menu-actions">
+            <button id="blank" class="bar-action" title="新建空白设计"><i data-icon="plus"></i><span>新建空白设计</span></button>
+            <button id="mobileDraftsProxy" class="bar-action mobile-only-action" title="打开草稿箱"><i data-icon="folder"></i><span>草稿箱</span></button>
+            <button id="mobileUndo" class="bar-action mobile-only-action" type="button"><i data-icon="undo"></i><span>撤销</span></button>
+            <button id="mobileRedo" class="bar-action mobile-only-action" type="button"><i data-icon="redo"></i><span>重做</span></button>
+            <button id="save" class="bar-action" title="保存快照到草稿箱"><i data-icon="save"></i><span>保存草稿快照</span></button>
+            <button id="resetPanels" class="bar-action" type="button"><i data-icon="panels"></i><span>还原面板位置</span></button>
+            <button id="guide" class="bar-action" aria-label="操作指南" title="操作指南"><i data-icon="help"></i><span>操作指南</span></button>
+          </div>
+        </details>
+        <button id="export" class="bar-action primary" aria-label="导出作品" title="导出作品"><i data-icon="download"></i><span>导出</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <details id="quickLibrary" class="library-card" open>
+      <summary class="library-head" title="拖动标题栏或使用方向键移动款式库，点击展开或收起" aria-description="可拖动或用方向键移动款式库"><span class="panel-grip" aria-hidden="true"></span><span>款式库</span><i data-icon="chevDown" aria-hidden="true"></i></summary>
+      <button id="closeQuickLibrary" class="icon-button" type="button" aria-label="关闭款式库" title="关闭款式库"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      <div class="quick-grid" id="quickTemplates" role="group" aria-label="快捷款式"></div>
+      <button type="button" class="quick-more" data-act="templates" aria-haspopup="dialog" aria-controls="inspirations">浏览全部模板<i data-icon="chevRight" aria-hidden="true"></i></button>
+    </details>
     <section id="stage" class="stage" aria-label="设计画布">
       <div class="stage-top">
         <div class="stage-tag">
           <h2 id="modeltag">iPhone 18 Pro</h2>
-          <div class="stage-description"><span id="modelMeta" class="stage-meta"></span><span id="modeNotice" hidden>只读预览</span></div>
+          <div class="stage-description">
+            <span id="modelMeta" class="stage-meta"></span>
+            <span id="modeNotice" class="mode-badge" hidden>3D 预览</span>
+          </div>
         </div>
         <div class="stage-actions">
-          <div class="view-switch" role="group" aria-label="画布模式">
-            <button id="mode2d" type="button" aria-label="2D 编辑" aria-controls="editorStage" aria-pressed="true" title="2D 编辑">2D<span>编辑</span></button>
-            <button id="preview" type="button" aria-label="3D 预览" aria-controls="previewStage" aria-pressed="false" title="3D 只读预览">3D<span>预览</span></button>
-          </div>
-          <button id="inspectorToggle" class="panel-toggle" aria-label="属性" title="属性" aria-controls="inspector" aria-expanded="false"><i data-icon="sliders"></i><span>属性</span></button>
+          <button id="libraryToggle" type="button" class="panel-toggle" aria-label="款式库" aria-controls="quickLibrary" aria-expanded="false" title="显示或隐藏款式库"><i data-icon="panels" aria-hidden="true"></i><span>款式库</span></button>
+          <button id="dimensionToggle" type="button" class="panel-toggle" aria-label="显示或隐藏壳体尺寸" aria-controls="editorStage" aria-pressed="false" title="显示或隐藏毫米尺寸"><i data-icon="ruler" aria-hidden="true"></i><span>尺寸</span></button>
+          <button id="inspectorToggle" type="button" class="panel-toggle" aria-label="收起或展开属性面板" title="收起或展开属性面板" aria-controls="inspector" aria-expanded="true">
+            <i data-icon="sliders"></i><span id="inspectorToggleLabel">收起面板</span>
+          </button>
         </div>
       </div>
+
+      <div id="selectionBar" class="selection-bar" role="toolbar" aria-label="选中元素快捷操作" hidden></div>
+
       <div class="artboard" id="editorStage">
-        <div id="phoneWrap" class="phone-wrap"><canvas id="phone" aria-label="手机壳画布，可拖动素材或绘制笔迹"></canvas></div>
+        <div id="phoneWrap" class="phone-wrap">
+          <canvas id="phone" aria-label="手机壳画布，可拖动素材或绘制笔迹"></canvas>
+        </div>
       </div>
+
       <section id="previewStage" aria-label="手机壳 3D 只读预览" hidden></section>
-      <div class="canvas-controls">
-        <div class="rail" role="group" aria-label="画布快捷工具">
-          <div class="rail-tools">
-            <button data-rail="select" title="选择与移动 (V)" aria-label="选择与移动"><i data-icon="cursor"></i></button>
-            <button data-rail="pen" title="画笔 (B)" aria-label="使用画笔"><i data-icon="pen"></i></button>
-            <button data-rail="eraser" title="橡皮擦 (E)" aria-label="使用橡皮擦"><i data-icon="eraser"></i></button>
-            <button data-rail="ruler" title="画直线 (L)" aria-label="标尺画直线"><i data-icon="ruler"></i></button>
-          </div>
-        </div>
-        <div class="zoom" role="group" aria-label="画布缩放">
-          <button id="zoomOut" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
-          <button id="zoomValue" title="还原视图" aria-label="还原视图">100%</button>
-          <button id="zoomIn" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
-        </div>
-      </div>
     </section>
+
     <aside id="inspector" class="inspector" aria-labelledby="panelHeading">
-      <header class="inspector-header"><i data-icon="sliders"></i><h2 id="panelHeading">机型与壳体</h2>
-        <button id="closeInspector" class="icon-button" aria-label="收起属性面板" title="收起属性面板"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button id="sheetGrabber" type="button" class="sheet-grabber" aria-label="收起或展开属性抽屉" title="拖动以移动，点击可收起">
+        <span aria-hidden="true"></span>
+      </button>
+      <header class="inspector-header" tabindex="0" aria-label="属性面板标题栏" aria-description="可拖动或用方向键移动属性面板" title="拖动标题栏或使用方向键移动属性面板">
+        <div class="inspector-title-group">
+          <span class="panel-grip" aria-hidden="true"></span>
+          <h2 id="panelHeading">机型与壳体</h2>
+          <small id="panelSubheading">硬件配置</small>
+        </div>
+        <button id="closeInspector" type="button" class="icon-button" aria-label="收起属性面板" title="收起属性面板">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </header>
       <div id="options"></div>
     </aside>
+
+    <div class="dock-cluster">
+      <nav class="tool-nav" aria-label="编辑工具">
+        <div class="tool-scroller">
+          <div id="tabs" role="group" aria-label="素材与工具"></div>
+          <div class="nav-divider" aria-hidden="true"></div>
+          <button id="templateTool" type="button" class="tooltab" aria-haspopup="dialog" aria-controls="inspirations"><i data-icon="panels"></i><span>模板</span></button>
+          <button id="layersTool" type="button" class="tooltab" aria-controls="options" aria-pressed="false"><i data-icon="layers"></i><span>图层</span></button>
+        </div>
+      </nav>
+      <div class="zoom" role="group" aria-label="画布缩放">
+        <button id="zoomOut" type="button" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+        <button id="zoomValue" type="button" title="还原 100% 视图" aria-label="还原视图">100%</button>
+        <button id="zoomIn" type="button" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
+      </div>
+    </div>
   </main>
+
   <dialog id="inspirations" class="gallery-dialog" aria-labelledby="gallery-title">
-    <header class="gallery-head"><h2 id="gallery-title">模板库</h2>
-      <button id="closeTemplates" class="icon-button" aria-label="关闭模板库" title="关闭模板库" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <header class="gallery-head">
+      <div class="gallery-title-block">
+        <h2 id="gallery-title">模板库</h2>
+        <p class="gallery-subtitle">选用款式后，可继续编辑图案和配色。</p>
+      </div>
+      <div class="gallery-head-actions">
+        <div id="collections" class="collection-tabs" role="group" aria-label="模板系列"></div>
+        <button id="closeTemplates" type="button" class="icon-button close-circle" aria-label="关闭模板库" title="关闭模板库" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
     </header>
-    <div id="collections" class="collection-tabs" role="group" aria-label="模板系列"></div>
     <div id="templates" class="templates"></div>
+    <footer class="gallery-foot">
+      <span>选择模板后，可用「撤销」恢复。</span>
+      <span id="galleryCountHint"></span>
+    </footer>
   </dialog>
+
   <input type="file" id="upload" accept="image/*,.svg" hidden>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script>/*__ART__*/</script><script>/*__POSTS__*/</script><script>/*__DEVICES__*/</script><script>/*__ENGINE__*/</script><script>/*__VENDOR3D__*/</script><script>/*__ACCESSORIES__*/</script><script>/*__MODEL3D__*/</script><script>/*__LIBRARY__*/</script><script>/*__UI__*/</script>
+  <script>/*__ART__*/</script><script>/*__POSTS__*/</script><script>/*__DEVICES__*/</script><script>/*__ENGINE__*/</script><script>/*__VENDOR3D__*/</script><script>/*__ACCESSORIES__*/</script><script>/*__MODEL3D__*/</script><script>/*__LIBRARY__*/</script><script>/*__UI__*/</script><script>/*__FLOATING_PANELS__*/</script>
 </body>
 </html>

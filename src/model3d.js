@@ -8,7 +8,7 @@
   const hex=(v,fallback)=>HEX.test(v)?v:fallback;
   const supported=['ring','heart-ring','plate','heart-plate','ribs'];
   const cc=(x,y)=>[x-150,305-y];
-  const caseBack=g=>g.bodyDepth/2+1.1*g.unit;
+  const caseBack=g=>g.bodyDepth/2+g.profileMM.backPlate*g.unit;
 
   function contour(w,h,r,Path=T.Shape) {
     const s=new Path(),x=w/2,y=h/2;r=Math.max(.01,Math.min(r,x-.01,y-.01));
@@ -18,8 +18,11 @@
     s.closePath();return s;
   }
   function localPath(shape,x,y) {return new T.Path(shape.getPoints(12).map(p=>new T.Vector2(p.x+x,p.y+y)));}
-  function roundHole(shape,w,h,r,x=0,y=0){shape.holes.push(localPath(contour(w,h,r),x,y));}
-  function circlePath(cx,cy,r) {const p=new T.Path();p.absellipse(cx,cy,r,r,0,2*Math.PI,false);return p;}
+  function holePath(w,h,r,x,y) {
+    return new T.Path(roundedLoop(w,h,r).map(p=>new T.Vector2(p.x+x,p.y+y)));
+  }
+  function roundHole(shape,w,h,r,x=0,y=0){shape.holes.push(holePath(w,h,r,x,y));}
+  function circlePath(cx,cy,r) {return holePath(2*r,2*r,r,cx,cy);}
   function ringShape(w,h,band) {
     const p=new T.Shape();p.absellipse(0,0,w/2,h/2,0,2*Math.PI,false);
     const hole=new T.Path();hole.absellipse(0,0,w/2*(1-band),h/2*(1-band),0,2*Math.PI,false);p.holes.push(hole);return p;
@@ -69,76 +72,168 @@
     const f=Math.max(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*f,dh=img.naturalHeight*f;
     ctx.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);return texture(c);
   }
-  // The bottom wall and the Camera Control wall are separate extrusions,
-  // so their apertures actually pass through the case.
+  // Join successive profiles without closing their ends. The last point of a
+  // loop shares its vertex with the first, including its lighting normal.
+  function loft(rows,loop=false) {
+    const count=rows[0].length;
+    const geometry=new T.PlaneGeometry(1,1,count-1,rows.length-1);
+    const positions=geometry.attributes.position,triangles=[];
+    rows.forEach((row,j)=>row.forEach(([x,y,z],i)=>{
+      const vertex=j*count+i;
+      positions.setXYZ(vertex,x,y,z);
+      if(j===rows.length-1||(!loop&&i===count-1))return;
+      const next=j*count+(i+1)%count;
+      triangles.push(vertex,next,vertex+count,next,next+count,vertex+count);
+    }));
+    geometry.setIndex(triangles);geometry.computeVertexNormals();
+    return geometry;
+  }
+  function roundedLoop(w,h,r) {
+    const radius=Math.min(r,w/2,h/2),dx=w/2-radius,dy=h/2-radius,points=[];
+    const corners=[[dx,-dy], [dx,dy], [-dx,dy], [-dx,-dy]];
+    corners.forEach(([cx,cy],corner)=>{
+      for(let sample=0;sample<=16;sample++){
+        const angle=(corner-1+sample/16)*Math.PI/2;
+        const point=new T.Vector2(cx+radius*Math.cos(angle),cy+radius*Math.sin(angle));
+        if(!points.length||points.at(-1).distanceToSquared(point)>1e-12)points.push(point);
+      }
+    });
+    if(points[0].distanceToSquared(points.at(-1))<1e-12)points.pop();
+    return points;
+  }
+  // The two straight cutout regions use exactly the same cross section as
+  // the curved rail. Only their vertical faces are replaced with perforated faces.
   function bumper(group,g,material) {
-    const {w,h,r,unit,depth}=g,gate=22*unit,thick=1.45*unit;
+    const {w,h,r,unit,depth,profileMM:spec}=g,thick=spec.sideWall*unit;
     const camera=g.sideButtons.find(button=>button.camera);
     const slotLength=camera?29.70*unit:0;
-    const slotWidth=Math.min(6.32*unit,depth-1.5*unit);
-    const join=camera?(slotLength/2+unit):0;
-    function rail(width,height,radius) {
-      const x=width/2,y=height/2,p=new T.Path();
-      p.moveTo(gate,-y);p.lineTo(x-radius,-y);p.absarc(x-radius,-y+radius,radius,-Math.PI/2,0,false);
-      p.lineTo(x,y-radius);p.absarc(x-radius,y-radius,radius,0,Math.PI/2,false);
-      p.lineTo(-x+radius,y);p.absarc(-x+radius,y-radius,radius,Math.PI/2,Math.PI,false);
-      if(camera)p.lineTo(-x,camera.y+join);
-      else lowerRail(p,x,y,radius);
-      return p.getPoints(14);
+    const rear=caseBack(g),front=rear-depth;
+    const outerRoll=.48*unit,innerRoll=.22*unit,latch=.28*unit;
+    const slotWidth=Math.min(6.32*unit,2*Math.min(-front,rear)-1.85*unit);
+    const join=slotLength/2+1.15*unit;
+    // The bridge ends on the straight section of even the widest-radius model.
+    const gate=w/2-r-.08*unit;
+    const section=[[outerRoll,front]];
+    for(let i=1;i<=6;i++){
+      const angle=i*Math.PI/12;
+      section.push([outerRoll*(1-Math.sin(angle)),front+outerRoll*(1-Math.cos(angle))]);
     }
-    function lowerRail(p,x,y,radius){
-      p.lineTo(-x,-y+radius);p.absarc(-x+radius,-y+radius,radius,Math.PI,Math.PI*1.5,false);
-      p.lineTo(-gate,-y);
+    const outside=section.length-1;
+    section.push([0,rear-outerRoll]);
+    for(let i=1;i<=6;i++){
+      const angle=i*Math.PI/12;
+      section.push([outerRoll*(1-Math.cos(angle)),rear-outerRoll+outerRoll*Math.sin(angle)]);
+    }
+    // The back sheet seats in the shoulder. The front lip folds over the
+    // edge of the glass only in front of the handset.
+    section.push([g.printInset,rear],[thick-.10*unit,rear-.12*unit],[thick,rear-innerRoll]);
+    const inside=section.length-1;
+    section.push([thick,front+.60*unit],[thick+.16*unit,front+.43*unit],
+      [thick+latch,front+.31*unit],[thick+latch,front+.19*unit],
+      [thick+.22*unit,front+.07*unit],[thick+.08*unit,front],[outerRoll,front]);
+    function corner(points,cx,cy,radius,quarter) {
+      for(let i=0;i<=20;i++){
+        const a=(quarter+i/20)*Math.PI/2;
+        points.push({x:cx+radius*Math.cos(a),y:cy+radius*Math.sin(a)});
+      }
+    }
+    function rail(width,height,radius) {
+      const x=width/2,y=height/2,points=[{x:gate,y:-y}];
+      corner(points,x-radius,-y+radius,radius,-1);
+      corner(points,x-radius,y-radius,radius,0);
+      corner(points,-x+radius,y-radius,radius,1);
+      if(camera)points.push({x:-x,y:camera.y+join});
+      else lowerRail(points,x,y,radius);
+      return points;
+    }
+    function lowerRail(points,x,y,radius){
+      corner(points,-x+radius,-y+radius,radius,2);
+      points.push({x:-gate,y:-y});
     }
     function tail(width,height,radius){
-      const x=width/2,y=height/2,p=new T.Path();p.moveTo(-x,camera.y-join);
-      lowerRail(p,x,y,radius);return p.getPoints(14);
+      const x=width/2,y=height/2,points=[{x:-x,y:camera.y-join}];
+      lowerRail(points,x,y,radius);return points;
     }
     const railBand=(profile,name)=>{
-      const rear=caseBack(g),front=rear-depth;
-      // Sweep a rounded TPU section along the rails. Open ends meet the cutout
-      // bridges directly, so internal caps cannot show through the clear plastic.
-      const section=[[.44,front],[.13,front+thick*.10],[.024,front+thick*.27],[0,front+thick*.50],
-        [0,rear-thick*.50],[.035,rear-thick*.28],[.15,rear-thick*.095],[.42,rear],
-        [.72,rear],[.92,rear-thick*.12],[1,rear-thick*.35],[1,front+thick*.34],
-        [.92,front+thick*.10],[.69,front],[.44,front]];
-      const rails=section.map(([fraction,z])=>{
-        const inset=fraction*thick;
-        return {z,points:profile(w-2*inset,h-2*inset,r-inset)};
-      });
-      const n=rails[0].points.length,geo=new T.PlaneGeometry(1,1,n-1,rails.length-1);
-      const position=geo.attributes.position,indices=[];
-      rails.forEach(({z,points},row)=>points.forEach(({x,y},col)=>{
-        const at=row*n+col;position.setXYZ(at,x,y,z);
-        if(row+1<rails.length&&col+1<n)indices.push(at,at+1,at+n,at+1,at+n+1,at+n);
-      }));
-      geo.setIndex(indices);geo.computeVertexNormals();
-      mesh(group,name,geo,material);
+      const rows=section.map(([inset,z])=>profile(w-2*inset,h-2*inset,r-inset).map(({x,y})=>[x,y,z]));
+      mesh(group,name,loft(rows),material);
     };
-    function removeEndCaps(bridge,halfWidth) {
-      const geo=bridge.geometry,pos=geo.attributes.position,normal=geo.attributes.normal,keep=[];
-      for(let i=0;i<pos.count;i+=3){
-        if(Math.abs(normal.getX(i))>.995&&Math.abs(Math.abs(pos.getX(i))-halfWidth)<.04)continue;
-        keep.push(i,i+1,i+2);
+    function bridge(name,halfSpan,holes,side) {
+      const holder=new T.Group();holder.name=name;group.add(holder);
+      if(side){
+        holder.position.set(side*w/2,camera.y,0);
+        holder.quaternion.setFromRotationMatrix(sideMatrix(side));
+      }else{
+        holder.position.y=-h/2;holder.rotation.x=Math.PI/2;
       }
-      geo.clearGroups();geo.setIndex(keep);
+      const sign=side||1;
+      const rows=section.map(([inset,z])=>[[-halfSpan*sign,z*sign,-inset],[halfSpan*sign,z*sign,-inset]]);
+      for(const strip of [rows.slice(0,outside+1),rows.slice(outside+1,inside+1),rows.slice(inside+1)]){
+        mesh(holder,'包边圆弧',loft(strip),material);
+      }
+      function holeRing(hole,expansion) {
+        const {x=0,z=0,width,height,radius}=hole;
+        return roundedLoop(width+2*expansion,height+2*expansion,radius+expansion)
+          .map(p=>new T.Vector2(p.x+x,p.y+z*sign));
+      }
+      // Adjacent small bores have little material between them. Limit their
+      // mouth fillets to the available bridge so even the two face meshes
+      // keep a web instead of intersecting one another.
+      const fillets=holes.map((hole,index)=>{
+        const centre=hole.z||0;
+        let room=Math.min(halfSpan-Math.abs(hole.x||0)-hole.width/2,
+          centre-hole.height/2-section[outside][1],section[outside+1][1]-centre-hole.height/2,
+          centre-hole.height/2-section[inside+1][1],section[inside][1]-centre-hole.height/2);
+        for(const other of holes){
+          if(other===holes[index])continue;
+          const lateral=Math.abs((hole.x||0)-(other.x||0))-(hole.width+other.width)/2;
+          const vertical=Math.abs((hole.z||0)-(other.z||0))-(hole.height+other.height)/2;
+          room=Math.min(room,Math.max(lateral,vertical)/2);
+        }
+        const maxFlare=Math.max(0,room-.045*unit);
+        return [Math.min(.20*unit,maxFlare),Math.min(.13*unit,maxFlare)];
+      });
+      [outside,inside].forEach((row,faceIndex)=>{
+        const z0=section[row][1]*sign,z1=section[row+1][1]*sign;
+        const shape=new T.Shape();
+        shape.moveTo(-halfSpan,z0);shape.lineTo(halfSpan,z0);
+        shape.lineTo(halfSpan,z1);shape.lineTo(-halfSpan,z1);shape.closePath();
+        holes.forEach((hole,i)=>shape.holes.push(new T.Path(holeRing(hole,fillets[i][faceIndex]))));
+        const geom=new T.ShapeGeometry(shape);
+        // ShapeGeometry faces +local Z. Reverse the inner face in place so
+        // the asymmetric perforation pattern stays registered on both sides.
+        if(faceIndex){
+          const index=geom.index.array;
+          for(let i=0;i<index.length;i+=3)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];
+          geom.computeVertexNormals();
+        }
+        mesh(holder,faceIndex?'开口内壁':'开口外壁',geom,material,0,0,faceIndex?-thick:0);
+      });
+      holes.forEach((hole,i)=>{
+        const [outer,inner]=fillets[i];
+        const cross=[];
+        if(outer>0)cross.push([outer,0],[outer*.3,outer*.3]);
+        cross.push([0,outer],[0,thick-inner]);
+        if(inner>0)cross.push([inner*.3,thick-inner*.3],[inner,thick]);
+        const tunnel=cross.map(([expand,inset])=>holeRing(hole,expand).map(p=>[p.x,p.y,-inset]));
+        mesh(holder,hole.name,loft(tunnel,true),material);
+      });
     }
     railBand(rail,'保护壳 · 环形侧壁');
     if(camera){
       railBand(tail,'保护壳 · 相机控制下方侧壁');
-      const cutout=contour(join*2,depth,.01);
-      roundHole(cutout,slotLength,slotWidth,Math.min(2*unit,slotWidth/2));
-      const side=slab(group,'保护壳 · 相机控制开口',cutout,material,0,thick,0,-w/2+thick,camera.y);
-      removeEndCaps(side,join);side.position.z=caseBack(g)-depth/2;
-      side.quaternion.setFromRotationMatrix(sideMatrix(camera.normalX));
+      bridge('保护壳 · 相机控制开口',join,[{name:'相机控制 · 倒圆通孔',width:slotLength,height:slotWidth,
+        radius:Math.min(2*unit,slotWidth/2)}],camera.normalX);
     }
-    const bottom=contour(gate*2,depth,.01);
-    roundHole(bottom,10.5*unit,3.40*unit,1.6*unit,0,depth/2-caseBack(g));
-    for(const side of [-1,1]){
-      for(let i=0;i<5;i++)bottom.holes.push(circlePath(side*(8.25+2*i)*unit,depth/2-caseBack(g),.60*unit));
+    const holes=[{name:'USB-C · 插口倒角',z:g.device.usbZ*unit,
+      width:spec.usbWidth*unit,height:spec.usbHeight*unit,radius:1.7*unit}];
+    for(const port of g.device.bottomPorts)for(const offset of port.x){
+      const diameter=port.diameter*unit;
+      const label={mic:'麦克风',speaker:'扬声器',port:'声孔'}[port.type];
+      holes.push({name:label+' · 通孔',
+        x:offset*unit,z:port.z*unit,width:(port.width||port.diameter)*unit,height:diameter,radius:diameter/2});
     }
-    const wall=slab(group,'底边 · 贯穿接口与扬声器孔',bottom,material,0,thick,0,0,-h/2+thick);
-    removeEndCaps(wall,gate);wall.position.z=caseBack(g)-depth/2;wall.rotation.x=Math.PI/2;
+    bridge('底边 · 贯穿接口与扬声器孔',gate,holes,0);
   }
 
   // A continuous ribbon, colored to the selected handset, sits under the screen glass.
@@ -209,8 +304,16 @@
       const [width,center,height]=device.island.map(value=>value*unit);
       slab(phone,'屏幕 · 前置感应器',contour(width,height,height/2),bezel,-d/2-.16,.08,0,0,h/2-center);
     }
-    const socket=slab(phone,'USB-C 插座',contour(8.3*unit,2.4*unit,unit),bezel,0,.25,0,0,-h/2-.04);
-    socket.rotation.x=-Math.PI/2;
+    const socket=slab(phone,'USB-C 插座',contour(8.3*unit,2.4*unit,unit),bezel,0,.035*unit,0,0,-h/2-.02*unit);
+    socket.position.z=device.usbZ*unit;socket.rotation.x=Math.PI/2;
+    const tongue=slab(phone,'USB-C · 连接舌片',contour(6.2*unit,.68*unit,.3*unit),metal,0,.035*unit,0,0,-h/2-.06*unit);
+    tongue.position.z=socket.position.z;tongue.rotation.x=Math.PI/2;
+    for(const port of device.bottomPorts)for(const offset of port.x){
+      const radius=port.actualDiameter/2*unit;
+      const bore=contour((port.actualWidth||port.actualDiameter)*unit,2*radius,radius);
+      const grille=flat(phone,'机身底部 · 声孔',bore,bezel,port.z*unit,unit,unit,offset*unit,-h/2-.015*unit);
+      grille.rotation.x=Math.PI/2;
+    }
     for(const button of g.sideButtons){
       const key=slab(phone,button.name,contour(button.length,button.width,button.width/2),
         button.camera?mat('#28282c',.24,.25):metal,0,Math.max(.08,button.protrusion),0,
@@ -248,6 +351,20 @@
     }
   }
 
+  function cameraGuard(group,g,name,opening,x,y,material) {
+    const {unit,profileMM:spec}=g,wall=spec.cameraGuardWall*unit;
+    const bottom=caseBack(g),top=g.bodyDepth/2+(g.device.back.glassRise+spec.cameraHeadroom)*unit;
+    const foot=.18*unit,crown=.15*unit;
+    // Taper both surfaces. The upper crest sits above the highest lens, and
+    // the lower throat registers exactly with the through-hole in the back.
+    const section=[[wall,bottom],[wall*.94,bottom+.06*unit],[wall*.88,bottom+foot],
+      [wall*.77,top-crown],[wall*.72,top-.055*unit],[wall*.63,top],
+      [wall*.36,top],[wall*.26,top-.045*unit],[wall*.21,top-crown],
+      [0,bottom+foot],[0,bottom],[wall,bottom]];
+    const rows=section.map(([offset,z])=>roundedLoop(opening.w+2*offset,opening.h+2*offset,opening.r+offset)
+      .map(point=>[point.x,point.y,z]));
+    return mesh(group,name,loft(rows,true),material,x,y);
+  }
   function addCase(group,g,state,parts) {
     const clear=state.base==='transparent',lightRim=!HEX.test(state.rim)||parseInt(state.rim.slice(1,3),16)>160;
     const roughness={matte:.72,soft:.64,holo:.26,pearl:.34,gloss:.23,clear:.18}[state.finish]??.36;
@@ -256,32 +373,38 @@
     if(translucent)rimColor.multiplyScalar(.52);
     const shell=mat(rimColor,.06,roughness,{transparent:translucent,opacity:translucent?.32:1,depthWrite:!translucent});
     bumper(group,g,shell);
-    const back=contour(g.w-1.6,g.h-1.6,g.r-.8),z=caseBack(g);
+    const shoulder=g.printInset;
+    const back=new T.Shape(roundedLoop(g.w-2*shoulder,g.h-2*shoulder,g.r-shoulder)),z=caseBack(g);
     const c=g.cam,o=g.cameraOpening;
     if(o)roundHole(back,o.w,o.h,o.r,...cc(o.x+o.w/2,o.y+o.h/2));
     for(const p of g.external)back.holes.push(circlePath(...cc(p.x,p.y),p.r+g.clearance));
     const pearlescent=state.finish==='holo'||state.finish==='pearl';
     const plateMat=mat(clear?(state.finish==='holo'?'#d3cced':'#edf0ee'):hex(state.base,'#cfccc2'),
       pearlescent?.19:.015,roughness,{transparent:clear,opacity:clear?.047:1,depthWrite:!clear});
-    slab(group,'壳背 · 镂空保护面板',back,plateMat,g.bodyDepth/2+.12,z-g.bodyDepth/2-.12);
+    slab(group,'壳背 · 镂空保护面板',back,plateMat,g.bodyDepth/2,g.profileMM.backPlate*g.unit);
     const ink=flat(group,'DIY 印花',back,mat('#fff',0,Math.max(.34,roughness),{transparent:true,side:clear?T.DoubleSide:T.FrontSide,
-      depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),z+.12,300,610);
+      depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),z+.012*g.unit,300,610);
     ink.renderOrder=3;
+    const lipMat=!state.cameraRim&&translucent?shell:mat(hex(state.cameraRim,hex(state.rim,'#999d99')),.17,roughness);
     if(o){
-      const [x,y]=cc(o.x+o.w/2,o.y+o.h/2),guard=.42*g.unit;
-      const lip=contour(o.w+guard*2,o.h+guard*2,o.r+guard);roundHole(lip,o.w,o.h,o.r);
-      const lipMat=!state.cameraRim&&translucent?shell:mat(hex(state.cameraRim,hex(state.rim,'#999d99')),.17,roughness);
-      slab(group,'相机防撞凸缘',lip,lipMat,z+.20,.65*g.unit-.40,.20,x,y);
+      const [x,y]=cc(o.x+o.w/2,o.y+o.h/2);
+      cameraGuard(group,g,'相机防撞凸缘',o,x,y,lipMat);
       if(g.coverHoles){
-        const shield=contour(c.w,c.h,c.r);
+        const shield=contour(o.w+.20*g.unit,o.h+.20*g.unit,o.r+.10*g.unit);
         const {cluster,circles}=g.coverHoles;
         const centreX=c.x+c.w/2,centreY=c.y+c.h/2;
         if(cluster)roundHole(shield,cluster.w,cluster.h,cluster.r,cluster.x+cluster.w/2-centreX,centreY-cluster.y-cluster.h/2);
         for(const p of circles)shield.holes.push(circlePath(p.x-centreX,centreY-p.y,p.r));
-        const top=g.bodyDepth/2+g.device.back.plateauRise*g.unit+.22;
+        const top=g.bodyDepth/2+(g.device.back.plateauRise+.10)*g.unit;
+        const thickness=.50*g.unit;
         slab(group,'镜头保护盖 · 独立孔位',shield,mat(hex(state.cameraCoverColor,hex(state.base,hex(state.body,'#d0d1ca')))),
-          top,.50,0,x,y);
-        if(g.cameraSrc)parts.cameraFace=flat(group,'镜头保护盖图案',shield,mat('#fff',0,1,{transparent:true}),top+.56,c.w,c.h,x,y);
+          top,thickness,0,x,y);
+        if(g.cameraSrc)parts.cameraFace=flat(group,'镜头保护盖图案',shield,mat('#fff',0,1,{transparent:true}),top+thickness+.01*g.unit,c.w,c.h,x,y);
+      }
+    }else{
+      for(const lens of g.lenses){
+        const radius=lens.r+g.clearance,[x,y]=cc(lens.x,lens.y);
+        cameraGuard(group,g,'单镜头防撞凸缘',{w:2*radius,h:2*radius,r:radius},x,y,lipMat);
       }
     }
     // The ordinary controls have raised covers. Camera Control is exposed
@@ -289,8 +412,9 @@
     const keyFinish=translucent?mat(rimColor,.12,.29,{transparent:true,opacity:.50,depthWrite:false}):
       mat(new T.Color(hex(state.rim,'#838681')).multiplyScalar(.68),.12,.36);
     for(const button of g.sideButtons.filter(control=>!control.camera)){
-      const key=slab(group,button.name,contour(button.length,button.width,button.width/2),
-        keyFinish,0,button.protrusion,0,button.normalX*(g.w/2),button.y);
+      const round=.14*g.unit,rise=g.profileMM.buttonRise*g.unit;
+      const key=slab(group,button.name,contour(button.length-2*round,button.width-2*round,button.width/2-round),
+        keyFinish,0,rise-2*round,round,button.normalX*(g.w/2+round),button.y);
       key.quaternion.setFromRotationMatrix(sideMatrix(button.normalX));
     }
     return ink;
@@ -356,31 +480,40 @@
     });gs.forEach(x=>x.dispose());ms.forEach(x=>x.dispose());ts.forEach(x=>x.dispose());
   }
 
-  function studioLighting(scene,renderer) {
-    // Reflect long softboxes in the rounded edges; keep them outside the editable model and its export.
+  function buildReflection(renderer,dark) {
     const studio=new T.Scene(),boxes=[];
-    studio.background=new T.Color('#333235');
-    for(const [x,y,z,w,h,intensity] of [[-5,3,3,2.8,7.6,5.8],[4,1,-2,1.45,6.6,4.6],[.8,5,1,4.1,1.4,3.1]]){
+    studio.background=new T.Color(dark?'#2c2a26':'#59564f');
+    for(const [x,y,z,w,h,intensity] of [[-5,3,3,2.8,7.6,dark?5.6:6.2],[4,1,-2,1.45,6.6,dark?4.5:5.1],[.8,5,1,4.1,1.4,dark?3.0:3.6]]){
       const panel=new T.Mesh(new T.BoxGeometry(w,h,.04),new T.MeshBasicMaterial({color:new T.Color(intensity,intensity,intensity)}));
       panel.position.set(x,y,z);panel.lookAt(0,0,0);studio.add(panel);boxes.push(panel);
     }
     const filter=new T.PMREMGenerator(renderer);
-    let reflection;
-    try{reflection=filter.fromScene(studio,.025,.1,30,{size:128});}
+    try{return filter.fromScene(studio,.025,.1,30,{size:128});}
     finally{filter.dispose();for(const box of boxes){box.geometry.dispose();box.material.dispose();}}
+  }
+  function studioLighting(scene,renderer) {
+    // Reflect long softboxes in the rounded edges; keep them outside the editable model and its export.
+    const dark=document.documentElement.dataset.theme==='dark';
+    const reflection=buildReflection(renderer,dark);
     scene.environment=reflection.texture;
-    scene.add(new T.HemisphereLight(0xfff6f1,0xb4bbc9,1.05));
+    const hemi=new T.HemisphereLight(0xfff7f2,dark?0xa8afb8:0xc8c5bd,dark?1.05:1.14);
+    scene.add(hemi);
     for(const [color,power,x,y,z] of [[0xfff8f2,1.94,-5,7,8],[0xe9edf6,.91,5,2,-3],[0xfff7f0,.44,4,-2,4]]){
       const light=new T.DirectionalLight(color,power);light.position.set(x,y,z);scene.add(light);
     }
-    return reflection;
+    return {reflection,hemi};
   }
 
   async function construct(engine) {
     const state=engine.getState(),g=engine.getModelMetrics(state);
     const parts={};
     const root=new T.Group(),phone=new T.Group(),shell=new T.Group();
-    root.name=g.device.name+' · DIY 手机壳';root.userData={device:g.device.name,millimetersPerUnit:1/g.unit};phone.name='手机';shell.name='手机壳';root.add(phone,shell);
+    root.name=g.device.name+' · DIY 手机壳';
+    const dims=window.CaseDevices.dimensions(state);
+    root.userData={device:g.device.name,millimetersPerUnit:1/g.unit,
+      shellDimensionsMM:{width:dims.width,height:dims.height,bodyDepth:dims.depth,
+        depthWithCameraGuard:dims.cameraDepth,cornerRadius:dims.corner}};
+    phone.name='手机';shell.name='手机壳';root.add(phone,shell);
     try{
       addPhone(phone,g,state,parts,engine);
       const ink=addCase(shell,g,state,parts);
@@ -408,8 +541,8 @@
     try{model=await construct(engine);}
     catch(e){renderer.dispose();renderer.forceContextLoss();throw e;}
     const {root,phone}=model;scene.add(root);
-    let reflection;
-    try{reflection=studioLighting(scene,renderer);}
+    let envState;
+    try{envState=studioLighting(scene,renderer);}
     catch(e){freeTree(root);renderer.dispose();renderer.forceContextLoss();throw e;}
     renderer.setClearColor(0x000000,0);
     const cv=renderer.domElement;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;';
@@ -477,9 +610,10 @@
     return {reset,setAngle(v){yaw=finite(v,0);changed();},setPitch(v){pitch=finite(v,0);changed();},
       zoomBy(f){zoom*=finite(f,1);changed();},setAuto(v){auto=Boolean(v);prev=0;dirty();},
       setInstalled(v){installed=Boolean(v);phone.visible=installed;dirty();},get installed(){return installed;},
+      setTheme(dark){if(disposed||lost)return;const next=buildReflection(renderer,Boolean(dark));scene.environment=next.texture;envState.reflection.dispose();envState.reflection=next;envState.hemi.groundColor.setHex(dark?0xa8afb8:0xc8c5bd);envState.hemi.intensity=dark?1.05:1.14;dirty();},
       getView:view,exportGLB(){return exportModel(root);},
       dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();
-        cv.removeEventListener('webglcontextlost',contextLost);freeTree(root);scene.environment=null;reflection.dispose();scene.clear();
+        cv.removeEventListener('webglcontextlost',contextLost);freeTree(root);scene.environment=null;envState.reflection.dispose();scene.clear();
         renderer.dispose();renderer.forceContextLoss();cv.remove();}
     };
   }

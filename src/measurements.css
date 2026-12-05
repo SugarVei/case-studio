@@ -1,0 +1,55 @@
+.measure-overlay {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  color: var(--tint-ink);
+  font: 600 11px/1.3 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.measure-width, .measure-height { position: absolute; }
+.measure-width {
+  top: calc(100% + 10px);
+  left: 0;
+  width: 100%;
+  height: 1px;
+  border-top: 1px solid currentColor;
+}
+.measure-height {
+  left: calc(100% + 12px);
+  top: 0;
+  width: 1px;
+  height: 100%;
+  border-left: 1px solid currentColor;
+}
+.measure-width::before, .measure-width::after,
+.measure-height::before, .measure-height::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+}
+.measure-width::before, .measure-width::after { top: -5px; width: 1px; height: 9px; }
+.measure-width::before { left: 0; }
+.measure-width::after { right: 0; }
+.measure-height::before, .measure-height::after { left: -5px; width: 9px; height: 1px; }
+.measure-height::before { top: 0; }
+.measure-height::after { bottom: 0; }
+.measure-overlay span {
+  position: absolute;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--bg);
+}
+.measure-width span { left: 50%; transform: translate(-50%,-50%); }
+.measure-height span { top: 50%; transform: translate(-50%,-50%) rotate(-90deg); }
+.shell-specs { margin-top: 10px; font-size: 12px; }
+.shell-specs summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+.shell-specs summary span { color: var(--muted); font: 11px ui-monospace, Consolas, monospace; }
+.shell-specs dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 7px; margin: 10px 0; }
+.shell-specs dt, .shell-specs p { color: var(--muted); }
+.shell-specs dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.shell-specs p { margin: 0; line-height: 1.5; font-size: 11px; }

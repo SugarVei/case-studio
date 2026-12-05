@@ -42,13 +42,13 @@
     return typeof src==='string' && /^data:image\/(svg\+xml|png)[;,]/i.test(src)?src:null;
   }
   function geometry(state) {
-    const device=CaseDevices.get(state), pad=1.45;
-    const unit=HEIGHT/(device.height+2*pad);
-    const w=(device.width+2*pad)*unit, h=HEIGHT, x=(WIDTH-w)/2, r=(device.corner+pad)*unit;
+    const device=CaseDevices.get(state), shell=CaseDevices.dimensions(state), profileMM=shell.profileMM;
+    const unit=HEIGHT/shell.height;
+    const w=shell.width*unit, h=HEIGHT, x=(WIDTH-w)/2, r=shell.corner*unit;
     const bodyW=device.width*unit, bodyH=device.height*unit, bodyDepth=device.depth*unit;
     const bodyX=(WIDTH-bodyW)/2, bodyY=(HEIGHT-bodyH)/2;
-    const rim=rr(x,0,w,h,r), inset=3.5;
-    const face=rr(x+inset,inset,w-2*inset,h-2*inset,r-inset);
+    const rim=rr(x,0,w,h,r), printInset=profileMM.printInset*unit;
+    const face=rr(x+printInset,printInset,w-2*printInset,h-2*printInset,r-printInset);
     const rear=device.back;
     const lenses=rear.lenses.map(([x,y,d])=>({x:bodyX+x*unit,y:bodyY+y*unit,r:d*unit/2}));
     const sensors=rear.sensors.map(({type,x,y,diameter})=>({type,x:bodyX+x*unit,y:bodyY+y*unit,r:diameter*unit/2}));
@@ -57,7 +57,7 @@
       const [px,py,pw,ph,pr]=rear.plateau;
       cam={x:bodyX+px*unit,y:bodyY+py*unit,w:pw*unit,h:ph*unit,r:pr*unit};
     }
-    const clearance=.65*unit;
+    const clearance=profileMM.cameraClearance*unit, guard=profileMM.cameraGuardWall*unit;
     const cameraOpening=cam&&{
       x:cam.x-clearance,y:cam.y-clearance,w:cam.w+2*clearance,h:cam.h+2*clearance,r:cam.r+clearance
     };
@@ -65,11 +65,11 @@
     const printable=new Path2D(face);
     if(cameraOpening){
       const c=cameraOpening;
-      printable.addPath(rr(c.x,c.y,c.w,c.h,c.r));
+      printable.addPath(rr(c.x-guard,c.y-guard,c.w+2*guard,c.h+2*guard,c.r+guard));
     }
     for(const p of external){
       const hole=new Path2D();
-      hole.arc(p.x,p.y,p.r+clearance,0,2*Math.PI);
+      hole.arc(p.x,p.y,p.r+clearance+(lenses.includes(p)?guard:0),0,2*Math.PI);
       printable.addPath(hole);
     }
     const sideButtons=device.buttons.map(button=>({...button,y:(device.height/2-button.top)*unit,
@@ -85,8 +85,8 @@
         coverHoles={circles:holes.slice(lenses.length),cluster:{x:left,y:top,w:right-left,h:bottom-top,r:5*unit}};
       }
     }
-    return {device,unit,w,h,x,r,rim,face,bodyW,bodyH,bodyDepth,cam,cameraOpening,external,printable,sensors,lenses,
-      clearance,coverHoles,sideButtons,depth:bodyDepth+1.7*unit,cameraSrc:cameraSource(state)};
+    return {device,profileMM,unit,w,h,x,r,rim,face,printInset,bodyW,bodyH,bodyDepth,cam,cameraOpening,external,printable,sensors,lenses,
+      clearance,coverHoles,sideButtons,depth:shell.depth*unit,cameraSrc:cameraSource(state)};
   }
 
   function gradient(paint, stops) {
@@ -161,12 +161,19 @@
 
   function drawHardware(ctx,g,state) {
     const c=g.cam;
+    const guard=g.profileMM.cameraGuardWall*g.unit, guardColor=state.cameraRim||state.rim||'#929189';
+    function drawGuard(outline,x,y,w,h){
+      ctx.fillStyle=state.base==='transparent'&&!state.cameraRim?clearRim(state,guardColor):guardColor;
+      ctx.fill(outline);
+      ctx.fillStyle=stripLight(ctx,x,y,w*.65,h,[[0,'rgba(255,247,242,.65)'],[.28,'rgba(255,255,255,.14)'],
+        [.58,'rgba(0,0,0,.26)'],[.86,'rgba(255,255,255,.32)'],[1,'rgba(0,0,0,.35)']]);ctx.fill(outline);
+    }
     if(c){
       const o=g.cameraOpening;
-      const rim=state.cameraRim||state.rim||'#929189',opening=rr(o.x,o.y,o.w,o.h,o.r);
-      ctx.fillStyle=state.base==='transparent'&&!state.cameraRim?clearRim(state,rim):rim;ctx.fill(opening);
-      ctx.fillStyle=stripLight(ctx,c.x,c.y,c.w,c.h,
-        [[0,'rgba(255,247,242,.48)'],[.18,'rgba(255,255,255,.09)'],[.44,'rgba(0,0,0,.34)'],[.76,'rgba(255,255,255,.14)'],[1,'rgba(0,0,0,.23)']]);ctx.fill(opening);
+      drawGuard(rr(o.x-guard,o.y-guard,o.w+2*guard,o.h+2*guard,o.r+guard),o.x,o.y,o.w,o.h);
+      const opening=rr(o.x,o.y,o.w,o.h,o.r);
+      ctx.fillStyle=state.body||defaults.body;ctx.fill(opening);
+      ctx.lineWidth=.18*g.unit;ctx.strokeStyle='rgba(29,23,22,.45)';ctx.stroke(opening);
       const island=rr(c.x,c.y,c.w,c.h,c.r);
       ctx.fillStyle=state.body||defaults.body;ctx.fill(island);
       ctx.fillStyle=stripLight(ctx,c.x,c.y,c.w,c.h,[[0,'rgba(255,238,231,.34)'],[.22,'rgba(255,255,255,.08)'],[.70,'rgba(0,0,0,.04)'],[1,'rgba(0,0,0,.19)']]);
@@ -194,7 +201,14 @@
         }
       }
     }
-    for(const p of g.external)disc(ctx,p.x,p.y,p.r+g.clearance,state.body||defaults.body);
+    for(const p of g.external){
+      const inner=p.r+g.clearance;
+      if(g.lenses.includes(p)){
+        const radius=inner+guard,path=new Path2D();path.arc(p.x,p.y,radius,0,2*Math.PI);
+        drawGuard(path,p.x-radius,p.y-radius,radius*2,radius*2);
+      }
+      disc(ctx,p.x,p.y,inner,state.body||defaults.body);
+    }
     g.lenses.forEach((lens,i)=>cameraLens(ctx,lens,i,state.body||defaults.body));
     for(const {type,x,y,r} of g.sensors) {
       const stops=type==='flash'?[[0,'#f9f0d5'],[.30,'#e5d8bd'],[.51,'#d0c8bc'],[.79,'#e4e3df'],[1,'#8b8581']]:
@@ -206,6 +220,16 @@
   function drawShell(ctx,g,state) {
     const body=state.body||defaults.body;
     const tint=state.rim||'#b4b2ae';
+    // The rear elevation includes the rounded tips of the side button covers.
+    const rise=g.profileMM.buttonRise*g.unit;
+    for(const b of g.sideButtons){
+      if(b.camera)continue;
+      const edge=b.normalX>0?g.x+g.w:g.x;
+      const left=edge-rise,top=HEIGHT/2-b.y-b.length/2;
+      const key=rr(left,top,rise*2,b.length,rise);
+      ctx.fillStyle=state.rim||body;ctx.fill(key);
+      ctx.fillStyle=stripLight(ctx,left,top,rise*2,b.length,[[0,'rgba(255,255,255,.42)'],[.5,'rgba(0,0,0,.09)'],[1,'rgba(0,0,0,.42)']]);ctx.fill(key);
+    }
     ctx.fillStyle=state.base==='transparent'?clearRim(state,tint):(state.rim||state.base||body);ctx.fill(g.rim);
     ctx.fillStyle=stripLight(ctx,g.x,0,g.w*.80,g.h*.44,[[0,'rgba(255,245,237,.62)'],[.12,'rgba(255,244,235,.28)'],
       [.28,'rgba(0,0,0,.24)'],[.52,'rgba(255,255,255,.32)'],[.75,'rgba(0,0,0,.32)'],[1,'rgba(255,246,236,.24)']]);
@@ -437,6 +461,16 @@
       if(item.type==='stroke')item.points.forEach(p=>{p.x+=8;p.y+=8;});
       return this.addLayer(item);
     }
+    toggleLayers(ids, prop) {
+      const set=new Set(Array.isArray(ids)?ids:[ids]);
+      const targets=this.state.layers.filter(l=>set.has(l.id));
+      if(!targets.length)return;
+      const next=!targets.every(l=>Boolean(l[prop]));
+      const before=this.getState();
+      targets.forEach(l=>{if(next)l[prop]=true;else delete l[prop];});
+      if(next&&set.has(this.selectedId))this.selectedId=null;
+      this.commit(before);this.onSelect?.(this.selectedId);
+    }
     reorderSelected(direction) {
       const list=this.state.layers,i=list.findIndex(l=>l.id===this.selectedId);
       if(i<0)return;const target=clamp(i+Math.sign(direction),0,list.length-1);if(target===i)return;
@@ -485,6 +519,13 @@
     getModelMetrics(state=this.state) {
       return geometry(state);
     }
+    getShellCanvasBounds() {
+      const {width,height}=CaseDevices.dimensions(this.state),box=this.canvas.getBoundingClientRect();
+      const sx=box.width/(this.canvas.clientWidth||320),sy=box.height/(this.canvas.clientHeight||632);
+      const drawingWidth=HEIGHT*width/height,{s,x,y}=this.view;
+      return {left:box.left+(x+(WIDTH-drawingWidth)*s/2)*sx,top:box.top+y*sy,
+        width:drawingWidth*s*sx,height:HEIGHT*s*sy};
+    }
     async exportSurface(state=this.getState()) {
       const visible=state.layers.filter(l=>!l.hidden && !['ring','heart-ring','heart-plate','plate','ribs'].includes(l.solid?.kind));
       const entries=visible.filter(l=>l.type==='image').map(l=>imageFor(l.src));
@@ -499,10 +540,12 @@
     }
     drawSelection(ctx) {
       const l=this.selected;if(!l||l.type==='stroke'||this.tool!=='select'||l.hidden)return;
+      const dark=document.documentElement.dataset.theme==='dark';
+      const accent=dark?'#e08363':'#c96442',fill=dark?'#23221e':'#ffffff';
       const {w,h}=bounds(ctx,l);ctx.save();ctx.translate(l.x,l.y);ctx.rotate(deg(l.rotation));
-      ctx.lineWidth=1.2;ctx.strokeStyle='#6747cf';ctx.setLineDash([4,3]);ctx.strokeRect(-w/2,-h/2,w,h);
-      ctx.setLineDash([]);ctx.fillStyle='#fff';
-      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([i,j])=>{ctx.beginPath();ctx.arc(i*w/2,j*h/2,3.2,0,Math.PI*2);ctx.fill();ctx.stroke();});
+      ctx.lineWidth=1.35;ctx.strokeStyle=accent;ctx.setLineDash([4,3]);ctx.strokeRect(-w/2,-h/2,w,h);
+      ctx.setLineDash([]);ctx.fillStyle=fill;
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([i,j])=>{ctx.beginPath();ctx.arc(i*w/2,j*h/2,3.4,0,Math.PI*2);ctx.fill();ctx.stroke();});
       ctx.restore();
     }
     point(e) {
